@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hải Chiến Tọa Độ Oxy - Trò Chơi Toán 10</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --radar-bg: #07131f;
+      --panel-bg: #0c1d2e;
+      --border-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', sans-serif;
+      background-color: #050d16;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(14, 116, 144, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(30, 58, 138, 0.22), transparent 45%);
+      min-height: 100vh;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Ký hiệu vectơ chuẩn xác bằng CSS */
+    .vec {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 0.25em;
+      margin: 0 1px;
+    }
+    .vec::before {
+      content: "→";
+      position: absolute;
+      top: -0.38em;
+      left: 50%;
+      transform: translateX(-50%) scaleX(1.15);
+      font-style: normal;
+      font-size: 0.85em;
+      line-height: 1;
+      color: currentColor;
+    }
+    .vec-wide {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      font-weight: 700;
+      padding-top: 0.28em;
+      margin: 0 2px;
+    }
+    .vec-wide::before {
+      content: "⟶";
+      position: absolute;
+      top: -0.36em;
+      left: 50%;
+      transform: translateX(-50%);
+      font-style: normal;
+      font-size: 0.88em;
+      line-height: 1;
+      color: currentColor;
+    }
+
+    /* Khung giao diện radar */
+    .tactical-card {
+      background: linear-gradient(160deg, rgba(13, 30, 48, 0.94), rgba(8, 20, 34, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 620px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+
+    canvas#oxyCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 1rem;
+      background: #06121e;
+      box-shadow: 0 0 35px rgba(6, 182, 212, 0.14), inset 0 0 25px rgba(2, 132, 199, 0.18);
+      border: 1.5px solid rgba(34, 211, 238, 0.35);
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    /* Tùy chỉnh thanh cuộn nhật ký */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.6);
+    }
+
+    /* Input số gọn đẹp */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: rgba(34, 211, 238, 0.35); }
+      50% { border-color: rgba(34, 211, 238, 0.8); }
+    }
+    .radar-pulse {
+      animation: pulseBorder 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- THANH TIÊU ĐỀ TRÊN CÙNG -->
+  <header class="border-b border-cyan-500/20 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+          <!-- Icon Radar SVG -->
+          <svg class="w-6 h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v18M3 12h18" stroke-opacity="0.65" />
+            <path d="M12 12l6.2-6.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white">
+              HẢI CHIẾN TỌA ĐỘ <span class="text-cyan-400">Oxy</span>
+            </h1>
+            <span class="hidden sm:inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              Toán 10 • GDPT 2018
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Tọa độ điểm &amp; Tọa độ vectơ trên mặt phẳng tọa độ</p>
+        </div>
+      </div>
+
+      <!-- Nhóm nút chức năng nhanh -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnSound" onclick="toggleSound()" title="Bật/Tắt hiệu ứng âm thanh"
+          class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-cyan-300 flex items-center gap-1.5 transition active:scale-95">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden md:inline" id="soundLabel">Âm thanh: Bật</span>
+        </button>
+
+        <button id="btnTeacherMode" onclick="toggleRevealShips()" title="Chế độ Giáo viên: Hiện/Ẩn vị trí tàu địch"
+          class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-xs sm:text-sm font-semibold text-amber-300 flex items-center gap-1.5 transition active:scale-95">
+          <span>👁️</span>
+          <span id="revealLabel">Chế độ GV: Ẩn tàu</span>
+        </button>
+
+        <button onclick="openRulesModal()"
+          class="px-3 py-2 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-xs sm:text-sm font-semibold text-indigo-200 flex items-center gap-1.5 transition active:scale-95">
+          <span>📘</span>
+          <span>Luật &amp; Công thức</span>
+        </button>
+
+        <button onclick="initNewGame()"
+          class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 flex items-center gap-1.5 transition active:scale-95">
+          <span>🔄</span>
+          <span>Chơi mới</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- CỘT TRÁI (7 CỘT): MÀN HÌNH RADAR HỆ TRỤC OXY -->
+      <section class="lg:col-span-7 tactical-card rounded-2xl p-3 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <h2 class="text-sm sm:text-base font-bold text-cyan-200 uppercase tracking-wide">
+              Bản Đồ Radar Mặt Phẳng Oxy
+            </h2>
+          </div>
+
+          <!-- Tùy chọn hỗ trợ tọa độ khi rê chuột -->
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-700/80 cursor-pointer select-none">
+            <input type="checkbox" id="chkHoverHelper" class="rounded accent-cyan-400 w-3.5 h-3.5" onchange="drawBoard()" />
+            <span>Gợi ý tọa độ khi rê chuột</span>
+          </label>
+        </div>
+
+        <!-- Khung Canvas Oxy -->
+        <div class="canvas-container">
+          <canvas id="oxyCanvas" class="radar-pulse"></canvas>
+        </div>
+
+        <!-- Chú giải ký hiệu trên bản đồ -->
+        <div class="mt-3.5 pt-3 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="flex items-center gap-2 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="w-3 h-3 rounded-full bg-rose-500 inline-block shadow shadow-rose-500/50"></span>
+            <span class="text-slate-300">Trúng mục tiêu</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="w-3 h-3 rounded-full bg-slate-500 inline-block"></span>
+            <span class="text-slate-300">Bắn trượt (Nước)</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="w-3 h-3 rotate-45 bg-amber-400 inline-block"></span>
+            <span class="text-slate-300">Trạm radar A, B</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="text-cyan-400 font-bold">⟶</span>
+            <span class="text-slate-300">Vectơ quỹ đạo bắn</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CỘT PHẢI (5 CỘT): THỐNG KÊ, CHỌN VŨ KHÍ & NHẬT KÝ -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+
+        <!-- 1. THỐNG KÊ TÁC CHIẾN & TRẠNG THÁI HẠM ĐỘI ĐỊCH -->
+        <div class="tactical-card rounded-2xl p-4">
+          <div class="grid grid-cols-3 gap-2.5 text-center mb-3.5">
+            <div class="bg-slate-900/90 rounded-xl p-2.5 border border-cyan-500/20">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Điểm số</div>
+              <div id="statScore" class="text-xl sm:text-2xl font-extrabold text-cyan-400 font-mono-math mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/70">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Số lượt bắn</div>
+              <div id="statShots" class="text-xl sm:text-2xl font-extrabold text-white font-mono-math mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/90 rounded-xl p-2.5 border border-emerald-500/25">
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Mục tiêu còn</div>
+              <div id="statRemaining" class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono-math mt-0.5">10/10</div>
+            </div>
+          </div>
+
+          <!-- Danh sách 4 chiến hạm địch -->
+          <div>
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+              <span class="font-semibold uppercase tracking-wider">Hạm đội địch (Miền [-5; 5] × [-5; 5])</span>
+              <span id="fleetSummary" class="text-cyan-300 font-medium">4 tàu đang ẩn</span>
+            </div>
+            <div id="fleetStatusList" class="grid grid-cols-2 gap-2">
+              <!-- Render tự động bằng JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. BẢNG ĐIỀU KHIỂN HỎA LỰC TOÁN HỌC -->
+        <div class="tactical-card rounded-2xl p-4">
+          <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2.5 flex items-center justify-between">
+            <span>Chọn Hệ Thống Vũ Khí (Toán 10)</span>
+            <span class="text-[11px] font-normal text-slate-400">Nhấn vào lưới để điền nhanh</span>
+          </div>
+
+          <!-- 3 Tab Chế độ vũ khí -->
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800 mb-3.5">
+            <button id="tabMode1" onclick="switchWeaponMode(1)"
+              class="py-2 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5 bg-cyan-500 text-slate-950 shadow">
+              <span>🎯 Pháo Điểm</span>
+              <span class="text-[10px] opacity-85 font-semibold">+100đ</span>
+            </button>
+            <button id="tabMode2" onclick="switchWeaponMode(2)"
+              class="py-2 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5 text-slate-300 hover:bg-slate-800">
+              <span>🚀 Tên Lửa Vectơ</span>
+              <span class="text-[10px] text-amber-300 font-semibold">+200đ</span>
+            </button>
+            <button id="tabMode3" onclick="switchWeaponMode(3)"
+              class="py-2 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5 text-slate-300 hover:bg-slate-800">
+              <span>⚡ Phép Toán Vectơ</span>
+              <span class="text-[10px] text-purple-300 font-semibold">+300đ</span>
+            </button>
+          </div>
+
+          <!-- KHU VỰC ĐỀ BÀI & NHẬP LIỆU THEO CHẾ ĐỘ -->
+          <div id="weaponControlBody" class="bg-slate-900/85 rounded-xl p-3.5 border border-slate-700/80">
+            <!-- Render động theo chế độ 1, 2, 3 -->
+          </div>
+
+          <!-- Thông báo phản hồi tức thì (Cảnh báo sóng âm / Lỗi nhập liệu) -->
+          <div id="feedbackBanner" class="mt-3 hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium border">
+          </div>
+        </div>
+
+        <!-- 3. NHẬT KÝ TÁC CHIẾN & KIỂM CHỨNG CÔNG THỨC -->
+        <div class="tactical-card rounded-2xl p-4 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <span>📡</span> Nhật Ký Tác Chiến &amp; Lời Giải
+            </h3>
+            <span class="text-[11px] text-slate-400">Mới nhất ở trên</span>
+          </div>
+          <div id="battleLog" class="custom-scroll max-h-56 overflow-y-auto space-y-2 pr-1 text-xs">
+            <div class="text-slate-400 italic bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+              Hệ thống radar đã sẵn sàng. Hãy chọn vũ khí và nhập tọa độ để khai hỏa vào hạm đội địch!
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL LUẬT CHƠI & TÓM TẮT CÔNG THỨC TOÁN 10 -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="tactical-card rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto custom-scroll p-5 sm:p-6 border border-cyan-400/40">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h2 class="text-lg sm:text-xl font-extrabold text-cyan-300 flex items-center gap-2">
+          <span>📘</span> Luật Chơi &amp; Kiến Thức Toán 10
+        </h2>
+        <button onclick="closeRulesModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-4 mt-4 text-sm text-slate-200 leading-relaxed">
+        <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800">
+          <h3 class="font-bold text-white mb-1">1. Nhiệm vụ chiến thuật</h3>
+          <p class="text-slate-300">
+            Trên mặt phẳng tọa độ <span class="font-mono-math text-cyan-300">Oxy</span>, đối phương giấu <strong>4 chiến hạm</strong> (gồm 10 điểm tọa độ nguyên nằm trong miền <span class="font-mono-math text-cyan-300">[-5; 5] × [-5; 5]</span>, xếp thẳng hàng ngang hoặc dọc, không chạm/chồng lên nhau):
+          </p>
+          <ul class="list-disc list-inside text-slate-300 mt-1.5 space-y-0.5 text-xs sm:text-sm">
+            <li><strong>Tàu Sân Bay:</strong> 4 điểm nguyên</li>
+            <li><strong>Tàu Tuần Dương:</strong> 3 điểm nguyên</li>
+            <li><strong>Tàu Khu Trục:</strong> 2 điểm nguyên</li>
+            <li><strong>Tàu Ngầm:</strong> 1 điểm nguyên</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+          <h3 class="font-bold text-white">2. Ba hệ thống vũ khí &amp; Công thức Toán 10</h3>
+          <div>
+            <span class="font-bold text-cyan-300">• Pháo Tọa Độ Điểm (+100đ):</span>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Xác định hoành độ <span class="font-mono-math">x<sub>M</sub></span> (chiếu xuống trục <span class="font-mono-math">Ox</span>) và tung độ <span class="font-mono-math">y<sub>M</sub></span> (chiếu xuống trục <span class="font-mono-math">Oy</span>) của điểm mục tiêu <span class="font-mono-math">M(x<sub>M</sub>; y<sub>M</sub>)</span>.
+            </p>
+          </div>
+          <div>
+            <span class="font-bold text-amber-300">• Tên Lửa Dẫn Đường Vectơ (+200đ):</span>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Từ trạm radar <span class="font-mono-math">A(x<sub>A</sub>; y<sub>A</sub>)</span>, nhập tọa độ vectơ bắn <span class="vec">u</span> = (a; b) sao cho <span class="vec-wide">AM</span> = <span class="vec">u</span>.
+              <br />Công thức: <span class="font-mono-math text-amber-200">(x<sub>M</sub> − x<sub>A</sub>; y<sub>M</sub> − y<sub>A</sub>) = (a; b) ⇔ x<sub>M</sub> = x<sub>A</sub> + a, y<sub>M</sub> = y<sub>A</sub> + b</span>.
+            </p>
+          </div>
+          <div>
+            <span class="font-bold text-purple-300">• Tổ Hợp Phép Toán Vectơ (+300đ):</span>
+            <p class="text-xs sm:text-sm text-slate-300">
+              Giải đẳng thức vectơ (tổng, hiệu, tích vectơ với một số, trung điểm đoạn thẳng, trọng tâm tam giác <span class="font-mono-math">OAB</span>) để tìm tọa độ điểm <span class="font-mono-math">M(x<sub>M</sub>; y<sub>M</sub>)</span>. Nếu tính đúng công thức nhưng điểm <span class="font-mono-math">M</span> chưa trúng tàu, bạn vẫn nhận được <strong>+75 điểm tư duy toán học</strong>!
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-cyan-950/40 p-3.5 rounded-xl border border-cyan-500/30">
+          <h3 class="font-bold text-cyan-300 mb-1">3. Radar sóng âm &amp; Độ dài vectơ</h3>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Khi bắn trượt tại điểm <span class="font-mono-math">M</span>, nếu khoảng cách tới một phần tàu chưa bị hạ là <span class="font-mono-math">MN = √[(x<sub>N</sub> − x<sub>M</sub>)² + (y<sub>N</sub> − y<sub>M</sub>)²] ≤ √2</span> (tức là ô liền kề ngang, dọc hoặc chéo 1 ô), radar sẽ phát tín hiệu cảnh báo mục tiêu ở rất gần!
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeRulesModal()" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">
+          Đã hiểu, vào trận!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TỔNG KẾT CHIẾN THẮNG -->
+  <div id="victoryModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="tactical-card rounded-2xl max-w-md w-full p-6 text-center border-2 border-cyan-400/50 shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-slate-950 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30 mb-3">
+        🏆
+      </div>
+      <h2 class="text-2xl font-extrabold text-white">CHIẾN THẮNG HOÀN HẢO!</h2>
+      <p id="victoryRank" class="text-sm font-bold text-cyan-300 mt-1">Danh hiệu: Đô Đốc Toán Học Oxy</p>
+
+      <div class="grid grid-cols-3 gap-2.5 my-5">
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400 uppercase">Tổng điểm</div>
+          <div id="vicScore" class="text-xl font-extrabold text-cyan-400 font-mono-math mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400 uppercase">Số phát bắn</div>
+          <div id="vicShots" class="text-xl font-extrabold text-white font-mono-math mt-0.5">0</div>
+        </div>
+        <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-800">
+          <div class="text-[11px] text-slate-400 uppercase">Chính xác</div>
+          <div id="vicAccuracy" class="text-xl font-extrabold text-emerald-400 font-mono-math mt-0.5">0%</div>
+        </div>
+      </div>
+
+      <button onclick="initNewGame()" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-cyan-500/25 transition">
+        🔄 Chơi ván mới ngay
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. HỆ THỐNG ÂM THANH TỔNG HỢP (WEB AUDIO API - KHÔNG CẦN FILE NGOÀI)
+     *************************************************************************/
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+      if (soundEnabled) playRadarPing();
+    }
+
+    function playRadarPing() {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1150, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    }
+
+    function playHitSound(isSunk = false) {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      // Tiếng nổ trầm + âm báo thắng lợi
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(isSunk ? 180 : 140, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(38, ctx.currentTime + (isSunk ? 0.48 : 0.3));
+      gain.gain.setValueAtTime(0.22, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (isSunk ? 0.5 : 0.32));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (isSunk ? 0.5 : 0.32));
+
+      if (isSunk) {
+        setTimeout(() => {
+          const chime = ctx.createOscillator();
+          const cGain = ctx.createGain();
+          chime.type = 'triangle';
+          chime.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+          chime.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+          chime.frequency.setValueAtTime(783.99, ctx.currentTime + 0.2); // G5
+          cGain.gain.setValueAtTime(0.12, ctx.currentTime);
+          cGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          chime.connect(cGain);
+          cGain.connect(ctx.destination);
+          chime.start();
+          chime.stop(ctx.currentTime + 0.45);
+        }, 120);
+      }
+    }
+
+    function playSplashSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.22);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.24);
+    }
+
+    function playErrorSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(190, ctx.currentTime);
+      osc.frequency.setValueAtTime(150, ctx.currentTime + 0.1);
+      gain.gain.setValueAtTime(0.07, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.22);
+    }
+
+    /*************************************************************************
+     * 2. CẤU HÌNH TRẠNG THÁI TRÒ CHƠI & HẠM ĐỘI OXY
+     *************************************************************************/
+    const GRID_MIN = -6;
+    const GRID_MAX = 6;
+    const SHIP_MIN = -5;
+    const SHIP_MAX = 5;
+
+    const SHIP_SPECS = [
+      { id: 'carrier', name: 'Tàu Sân Bay', size: 4, color: '#38bdf8' },
+      { id: 'cruiser', name: 'Tàu Tuần Dương', size: 3, color: '#a78bfa' },
+      { id: 'destroyer', name: 'Tàu Khu Trục', size: 2, color: '#34d399' },
+      { id: 'sub', name: 'Tàu Ngầm', size: 1, color: '#fbbf24' }
+    ];
+
+    let gameState = {
+      ships: [],
+      shots: [], // { x, y, hit, mode, vectorFrom: {x, y} | null, label: string }
+      score: 0,
+      hitCount: 0,
+      weaponMode: 1, // 1: Điểm, 2: Vectơ AM = u, 3: Phép toán vectơ
+      revealShips: false,
+      gameOver: false,
+      hoverPoint: null,
+      lastVisualEffect: null, // { type: 'point'|'vector', from: {x,y}, to: {x,y}, hit: bool }
+      stationA: { x: 0, y: 0 },
+      mode3Challenge: null
+    };
+
+    const canvas = document.getElementById('oxyCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function keyOf(x, y) {
+      return `${x},${y}`;
+    }
+
+    // Đặt ngẫu nhiên 4 chiến hạm trong [-5; 5] x [-5; 5] không chồng lấn
+    function placeFleetRandomly() {
+      const occupied = new Set();
+      const placedShips = [];
+
+      for (const spec of SHIP_SPECS) {
+        let placed = false;
+        let attempts = 0;
+
+        while (!placed && attempts < 500) {
+          attempts++;
+          const horizontal = Math.random() < 0.5;
+          const startX = horizontal
+            ? randInt(SHIP_MIN, SHIP_MAX - spec.size + 1)
+            : randInt(SHIP_MIN, SHIP_MAX);
+          const startY = horizontal
+            ? randInt(SHIP_MIN, SHIP_MAX)
+            : randInt(SHIP_MIN, SHIP_MAX - spec.size + 1);
+
+          const cells = [];
+          let conflict = false;
+
+          for (let i = 0; i < spec.size; i++) {
+            const cx = horizontal ? startX + i : startX;
+            const cy = horizontal ? startY : startY + i;
+            if (occupied.has(keyOf(cx, cy))) {
+              conflict = true;
+              break;
+            }
+            cells.push({ x: cx, y: cy, hit: false });
+          }
+
+          if (!conflict) {
+            cells.forEach(c => occupied.add(keyOf(c.x, c.y)));
+            placedShips.push({
+              ...spec,
+              horizontal,
+              cells,
+              sunk: false
+            });
+            placed = true;
+          }
+        }
+      }
+      return placedShips;
+    }
+
+    // Tạo trạm radar A ngẫu nhiên cho Chế độ 2
+    function generateStationA() {
+      gameState.stationA = {
+        x: randInt(-4, 4),
+        y: randInt(-4, 4)
+      };
+    }
+
+    // Tạo bài toán đẳng thức vectơ chuẩn Toán 10 cho Chế độ 3
+    function generateMode3Challenge() {
+      // Chọn 2 đài quan sát A, B phân biệt trong [-3; 3] để kết quả M nằm gọn trong [-6; 6]
+      let A = { x: randInt(-3, 3), y: randInt(-3, 3) };
+      let B = { x: randInt(-3, 3), y: randInt(-3, 3) };
+      while (A.x === B.x && A.y === B.y) {
+        B = { x: randInt(-3, 3), y: randInt(-3, 3) };
+      }
+
+      const templates = [
+        // Dạng 1: Tích vectơ với một số & hiệu hai vectơ: OM = 2OA - OB
+        () => {
+          const tx = 2 * A.x - B.x;
+          const ty = 2 * A.y - B.y;
+          if (Math.abs(tx) > 6 || Math.abs(ty) > 6) return null;
+          return {
+            A, B, v: null,
+            target: { x: tx, y: ty },
+            formulaHtml: `<span class="vec-wide">OM</span> = 2<span class="vec-wide">OA</span> − <span class="vec-wide">OB</span>`,
+            explain: `M = (2·(${A.x}) − (${B.x}); 2·(${A.y}) − (${B.y})) = (${tx}; ${ty})`
+          };
+        },
+        // Dạng 2: Tổng vectơ có tham số: AM = AB + v
+        () => {
+          const v = { x: randInt(-2, 2), y: randInt(-2, 2) };
+          if (v.x === 0 && v.y === 0) v.x = 1;
+          // AM = AB + v => M - A = (B - A) + v => M = B + v
+          const tx = B.x + v.x;
+          const ty = B.y + v.y;
+          if (Math.abs(tx) > 6 || Math.abs(ty) > 6) return null;
+          return {
+            A, B, v,
+            target: { x: tx, y: ty },
+            formulaHtml: `<span class="vec-wide">AM</span> = <span class="vec-wide">AB</span> + <span class="vec">v</span> <span class="text-slate-400 font-normal">với</span> <span class="vec">v</span> = (${v.x}; ${v.y})`,
+            explain: `AB = (${B.x - A.x}; ${B.y - A.y}) ⇒ AM = (${B.x - A.x + v.x}; ${B.y - A.y + v.y}) ⇒ M(${tx}; ${ty})`
+          };
+        },
+        // Dạng 3: Trung điểm đoạn thẳng AB (đảm bảo tọa độ nguyên)
+        () => {
+          if ((A.x + B.x) % 2 !== 0) B.x += (B.x < 3 ? 1 : -1);
+          if ((A.y + B.y) % 2 !== 0) B.y += (B.y < 3 ? 1 : -1);
+          if (A.x === B.x && A.y === B.y) B.x += 2;
+          const tx = (A.x + B.x) / 2;
+          const ty = (A.y + B.y) / 2;
+          return {
+            A, B, v: null,
+            target: { x: tx, y: ty },
+            formulaHtml: `M là trung điểm của đoạn thẳng AB <span class="text-slate-400 font-normal text-xs">(tức <span class="vec-wide">MA</span> + <span class="vec-wide">MB</span> = <span class="vec">0</span>)</span>`,
+            explain: `x_M = (${A.x} + ${B.x})/2 = ${tx}; y_M = (${A.y} + ${B.y})/2 = ${ty}`
+          };
+        },
+        // Dạng 4: Trọng tâm tam giác OAB (đảm bảo chia hết cho 3)
+        () => {
+          // Chọn A, B sao cho xA + xB chia hết cho 3 và yA + yB chia hết cho 3, O, A, B không thẳng hàng
+          const pairs = [
+            [{ x: 1, y: 2 }, { x: 2, y: -2 }],
+            [{ x: -2, y: 1 }, { x: 5, y: 2 }],
+            [{ x: 3, y: -1 }, { x: 0, y: 4 }],
+            [{ x: -1, y: -2 }, { x: 4, y: 5 }],
+            [{ x: 2, y: 3 }, { x: -5, y: 0 }],
+            [{ x: -3, y: 2 }, { x: 3, y: -5 }],
+            [{ x: 1, y: -3 }, { x: -4, y: 0 }],
+            [{ x: 4, y: 1 }, { x: -1, y: -4 }]
+          ];
+          const pick = pairs[randInt(0, pairs.length - 1)];
+          A = { ...pick[0] };
+          B = { ...pick[1] };
+          const tx = (0 + A.x + B.x) / 3;
+          const ty = (0 + A.y + B.y) / 3;
+          return {
+            A, B, v: null,
+            target: { x: tx, y: ty },
+            formulaHtml: `M là trọng tâm tam giác OAB <span class="text-slate-400 font-normal text-xs">(<span class="vec-wide">MO</span> + <span class="vec-wide">MA</span> + <span class="vec-wide">MB</span> = <span class="vec">0</span>)</span>`,
+            explain: `x_M = (0 + ${A.x} + ${B.x})/3 = ${tx}; y_M = (0 + ${A.y} + ${B.y})/3 = ${ty}`
+          };
+        },
+        // Dạng 5: Tọa độ điểm M thỏa mãn BM = 2v - OA
+        () => {
+          const v = { x: randInt(-2, 2), y: randInt(-2, 2) };
+          const tx = B.x + 2 * v.x - A.x;
+          const ty = B.y + 2 * v.y - A.y;
+          if (Math.abs(tx) > 6 || Math.abs(ty) > 6) return null;
+          return {
+            A, B, v,
+            target: { x: tx, y: ty },
+            formulaHtml: `<span class="vec-wide">BM</span> = 2<span class="vec">v</span> − <span class="vec-wide">OA</span> <span class="text-slate-400 font-normal">với</span> <span class="vec">v</span> = (${v.x}; ${v.y})`,
+            explain: `2v − OA = (${2 * v.x - A.x}; ${2 * v.y - A.y}) ⇒ M = B + (2v − OA) = (${tx}; ${ty})`
+          };
+        }
+      ];
+
+      let challenge = null;
+      let tries = 0;
+      while (!challenge && tries < 40) {
+        tries++;
+        const fn = templates[randInt(0, templates.length - 1)];
+        challenge = fn();
+      }
+      // Dự phòng an toàn nếu random chưa khớp biên
+      if (!challenge) {
+        A = { x: 1, y: 2 };
+        B = { x: 3, y: -2 };
+        challenge = {
+          A, B, v: null,
+          target: { x: 2, y: 0 },
+          formulaHtml: `M là trung điểm của đoạn thẳng AB`,
+          explain: `M((1+3)/2; (2-2)/2) = (2; 0)`
+        };
+      }
+      gameState.mode3Challenge = challenge;
+    }
+
+    /*************************************************************************
+     * 3. KHỞI TẠO VÁN MỚI & CHUYỂN CHẾ ĐỘ VŨ KHÍ
+     *************************************************************************/
+    function initNewGame() {
+      gameState.ships = placeFleetRandomly();
+      gameState.shots = [];
+      gameState.score = 0;
+      gameState.hitCount = 0;
+      gameState.gameOver = false;
+      gameState.lastVisualEffect = null;
+      generateStationA();
+      generateMode3Challenge();
+
+      document.getElementById('victoryModal').classList.add('hidden');
+      hideFeedback();
+
+      const logEl = document.getElementById('battleLog');
+      logEl.innerHTML = `
+        <div class="text-cyan-300/90 bg-cyan-950/30 p-2.5 rounded-lg border border-cyan-500/25">
+          <strong>[Ván mới]</strong> Hạm đội địch đã ẩn nấp tại 10 tọa độ nguyên trong miền [-5; 5] × [-5; 5]. Sẵn sàng khai hỏa!
+        </div>
+      `;
+
+      renderWeaponControls();
+      updateStatsUI();
+      drawBoard();
+      playRadarPing();
+    }
+
+    function switchWeaponMode(mode) {
+      gameState.weaponMode = mode;
+
+      // Cập nhật giao diện 3 tab
+      [1, 2, 3].forEach(m => {
+        const tab = document.getElementById(`tabMode${m}`);
+        if (m === mode) {
+          tab.className = 'py-2 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5 bg-cyan-500 text-slate-950 shadow';
+          const sub = tab.querySelectorAll('span')[1];
+          if (sub) sub.className = 'text-[10px] opacity-85 font-bold';
+        } else {
+          tab.className = 'py-2 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center gap-0.5 text-slate-300 hover:bg-slate-800';
+          const sub = tab.querySelectorAll('span')[1];
+          if (sub) {
+            sub.className = m === 2
+              ? 'text-[10px] text-amber-300 font-semibold'
+              : m === 3
+                ? 'text-[10px] text-purple-300 font-semibold'
+                : 'text-[10px] text-slate-400 font-semibold';
+          }
+        }
+      });
+
+      hideFeedback();
+      renderWeaponControls();
+      drawBoard();
+    }
+
+    function renderWeaponControls() {
+      const container = document.getElementById('weaponControlBody');
+      const mode = gameState.weaponMode;
+
+      if (mode === 1) {
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-cyan-300">CHẾ ĐỘ 1: PHÁO TỌA ĐỘ ĐIỂM</span>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">+100đ / trúng</span>
+          </div>
+          <p class="text-xs text-slate-300 mb-3 leading-relaxed">
+            Xác định tọa độ mục tiêu <strong class="text-white font-mono-math">M(x<sub>M</sub>; y<sub>M</sub>)</strong> trên mặt phẳng <span class="font-mono-math">Oxy</span> (trong khoảng -6 đến 6):
+          </p>
+          <form onsubmit="handleFire(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Hoành độ <span class="font-mono-math text-cyan-300">x<sub>M</sub></span></label>
+                <input id="inpX" type="number" min="-6" max="6" step="1" required placeholder="VD: 2"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tung độ <span class="font-mono-math text-cyan-300">y<sub>M</sub></span></label>
+                <input id="inpY" type="number" min="-6" max="6" step="1" required placeholder="VD: -3"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+            </div>
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-400 hover:to-orange-400 text-white font-extrabold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition active:scale-98">
+              <span>🔥</span> KHAI HỎA VÀO ĐIỂM M(x; y)
+            </button>
+          </form>
+        `;
+      } else if (mode === 2) {
+        const A = gameState.stationA;
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-amber-300">CHẾ ĐỘ 2: TÊN LỬA VECTƠ</span>
+            <button type="button" onclick="relocateStationA()" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 transition">
+              ↻ Đổi trạm A
+            </button>
+          </div>
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-amber-500/25 mb-3 text-xs text-slate-200 leading-relaxed">
+            Trạm phóng radar đặt tại <strong class="text-amber-300 font-mono-math">A(${A.x}; ${A.y})</strong>.<br/>
+            Nhập tọa độ vectơ <span class="vec text-amber-300">u</span> = (a; b) sao cho <span class="vec-wide text-cyan-300">AM</span> = <span class="vec text-amber-300">u</span> trúng tàu địch.
+          </div>
+          <form onsubmit="handleFire(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Hoành độ vectơ <span class="font-mono-math text-amber-300">a</span></label>
+                <input id="inpX" type="number" min="-12" max="12" step="1" required placeholder="x_M - x_A"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tung độ vectơ <span class="font-mono-math text-amber-300">b</span></label>
+                <input id="inpY" type="number" min="-12" max="12" step="1" required placeholder="y_M - y_A"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+            </div>
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition active:scale-98">
+              <span>🚀</span> PHÓNG TÊN LỬA THEO VECTƠ u(a; b)
+            </button>
+          </form>
+        `;
+      } else {
+        const ch = gameState.mode3Challenge;
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-purple-300">CHẾ ĐỘ 3: PHÉP TOÁN VECTƠ</span>
+            <button type="button" onclick="refreshMode3Challenge()" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-400/30 transition">
+              ↻ Đổi bài toán
+            </button>
+          </div>
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-purple-500/30 mb-3 text-xs space-y-1.5">
+            <div class="text-slate-300">
+              Cho <strong class="text-amber-300 font-mono-math">A(${ch.A.x}; ${ch.A.y})</strong>,
+              <strong class="text-emerald-300 font-mono-math">B(${ch.B.x}; ${ch.B.y})</strong> và gốc <strong class="text-cyan-300 font-mono-math">O(0; 0)</strong>.
+            </div>
+            <div class="text-white font-semibold bg-purple-950/40 px-2.5 py-1.5 rounded border border-purple-500/20">
+              Tìm điểm <span class="font-mono-math text-cyan-300">M(x<sub>M</sub>; y<sub>M</sub>)</span> thỏa mãn:<br/>
+              <span class="text-sm text-purple-200">${ch.formulaHtml}</span>
+            </div>
+          </div>
+          <form onsubmit="handleFire(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kết quả <span class="font-mono-math text-purple-300">x<sub>M</sub></span></label>
+                <input id="inpX" type="number" min="-12" max="12" step="1" required placeholder="Nhập x_M"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-purple-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Kết quả <span class="font-mono-math text-purple-300">y<sub>M</sub></span></label>
+                <input id="inpY" type="number" min="-12" max="12" step="1" required placeholder="Nhập y_M"
+                  class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-purple-400 focus:outline-none text-white font-mono-math text-base text-center" />
+              </div>
+            </div>
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-purple-500/25 flex items-center justify-center gap-2 transition active:scale-98">
+              <span>⚡</span> GIẢI MÃ &amp; KHAI HỎA VÀO M
+            </button>
+          </form>
+        `;
+      }
+    }
+
+    function relocateStationA() {
+      generateStationA();
+      renderWeaponControls();
+      drawBoard();
+      playRadarPing();
+    }
+
+    function refreshMode3Challenge() {
+      generateMode3Challenge();
+      renderWeaponControls();
+      drawBoard();
+      playRadarPing();
+    }
+
+    /*************************************************************************
+     * 4. XỬ LÝ KHAI HỎA, TÍNH TOÁN TỌA ĐỘ & KIỂM TRA TRÚNG TÀU
+     *************************************************************************/
+    function handleFire(e) {
+      e.preventDefault();
+      if (gameState.gameOver) return;
+
+      const rawX = parseInt(document.getElementById('inpX').value, 10);
+      const rawY = parseInt(document.getElementById('inpY').value, 10);
+
+      if (Number.isNaN(rawX) || Number.isNaN(rawY)) {
+        playErrorSound();
+        showFeedback('Vui lòng nhập đầy đủ số nguyên cho cả hai tọa độ!', 'error');
+        return;
+      }
+
+      const mode = gameState.weaponMode;
+      let targetX = rawX;
+      let targetY = rawY;
+      let vectorFrom = null;
+      let mathFormulaLog = '';
+      let bonusMathPoints = 0;
+
+      if (mode === 1) {
+        // Chế độ 1: Bắn trực tiếp M(x, y)
+        mathFormulaLog = `Điểm bắn <b>M(${targetX}; ${targetY})</b>`;
+      } else if (mode === 2) {
+        // Chế độ 2: Tên lửa vectơ AM = u(a; b) => M = A + u
+        const A = gameState.stationA;
+        targetX = A.x + rawX;
+        targetY = A.y + rawY;
+        vectorFrom = { x: A.x, y: A.y };
+        mathFormulaLog = `<span class="vec-wide">AM</span> = <span class="vec">u</span>(${rawX}; ${rawY}) từ A(${A.x}; ${A.y}) ⇒ <b>M(${targetX}; ${targetY})</b>`;
+      } else if (mode === 3) {
+        // Chế độ 3: Kiểm tra đẳng thức vectơ
+        const ch = gameState.mode3Challenge;
+        const isCorrectFormula = (rawX === ch.target.x && rawY === ch.target.y);
+        vectorFrom = { x: ch.A.x, y: ch.A.y };
+
+        if (!isCorrectFormula) {
+          playErrorSound();
+          gameState.shots.push({
+            x: rawX, y: rawY, hit: false, mode: 3, vectorFrom: null, invalidMath: true
+          });
+          updateStatsUI();
+          showFeedback(
+            `Tính toán chưa chính xác! Đẳng thức ${ch.formulaHtml} cho ra điểm M(${ch.target.x}; ${ch.target.y}), không phải (${rawX}; ${rawY}).`,
+            'error'
+          );
+          prependLog(
+            `❌ <b>[Sai phép toán vectơ]</b> Bạn nhập (${rawX}; ${rawY}). Lời giải đúng: ${ch.explain}`,
+            'error'
+          );
+          return;
+        }
+
+        // Tính đúng công thức toán học!
+        bonusMathPoints = 75;
+        mathFormulaLog = `Giải đúng ${ch.formulaHtml} ⇒ <b>M(${targetX}; ${targetY})</b>`;
+      }
+
+      // Kiểm tra tọa độ điểm M có nằm trong lưới [-6; 6] hay không
+      if (targetX < GRID_MIN || targetX > GRID_MAX || targetY < GRID_MIN || targetY > GRID_MAX) {
+        playErrorSound();
+        showFeedback(
+          `Điểm chạm M(${targetX}; ${targetY}) vượt ra ngoài vùng radar [-6; 6] × [-6; 6]! Hãy điều chỉnh lại.`,
+          'error'
+        );
+        return;
+      }
+
+      // Kiểm tra điểm M đã từng bị bắn trước đó chưa
+      const alreadyShot = gameState.shots.some(s => !s.invalidMath && s.x === targetX && s.y === targetY);
+      if (alreadyShot) {
+        playErrorSound();
+        showFeedback(`Tọa độ M(${targetX}; ${targetY}) đã được khai hỏa trước đó! Hãy chọn mục tiêu khác.`, 'warning');
+        return;
+      }
+
+      // Kiểm tra trúng tàu địch
+      let hitShip = null;
+      let newlySunkShip = null;
+
+      for (const ship of gameState.ships) {
+        for (const cell of ship.cells) {
+          if (cell.x === targetX && cell.y === targetY) {
+            cell.hit = true;
+            hitShip = ship;
+            break;
+          }
+        }
+        if (hitShip) {
+          if (!ship.sunk && ship.cells.every(c => c.hit)) {
+            ship.sunk = true;
+            newlySunkShip = ship;
+          }
+          break;
+        }
+      }
+
+      const isHit = Boolean(hitShip);
+
+      // Lưu lịch sử phát bắn
+      gameState.shots.push({
+        x: targetX,
+        y: targetY,
+        hit: isHit,
+        mode,
+        vectorFrom
+      });
+
+      gameState.lastVisualEffect = {
+        type: vectorFrom ? 'vector' : 'point',
+        from: vectorFrom,
+        to: { x: targetX, y: targetY },
+        hit: isHit
+      };
+
+      // Tính điểm thưởng
+      if (isHit) {
+        gameState.hitCount++;
+        const basePoints = mode === 1 ? 100 : mode === 2 ? 200 : 300;
+        const sunkBonus = newlySunkShip ? 150 : 0;
+        const earned = basePoints + sunkBonus;
+        gameState.score += earned;
+
+        playHitSound(Boolean(newlySunkShip));
+
+        if (newlySunkShip) {
+          showFeedback(
+            `💥 TUYỆT VỜI! Đánh chìm hoàn toàn ${newlySunkShip.name} (${newlySunkShip.size} ô) tại M(${targetX}; ${targetY})! (+${earned} điểm)`,
+            'hit'
+          );
+          prependLog(
+            `💥 <b>TRÚNG &amp; ĐÁNH CHÌM ${newlySunkShip.name.toUpperCase()}!</b> ${mathFormulaLog} <span class="text-emerald-300 font-bold">(+${earned}đ)</span>`,
+            'hit'
+          );
+        } else {
+          showFeedback(
+            `🎯 TRÚNG MỤC TIÊU tại M(${targetX}; ${targetY})! Chiến hạm địch đã bốc cháy! (+${earned} điểm)`,
+            'hit'
+          );
+          prependLog(
+            `🎯 <b>TRÚNG ĐÍCH!</b> ${mathFormulaLog} <span class="text-emerald-300 font-bold">(+${earned}đ)</span>`,
+            'hit'
+          );
+        }
+      } else {
+        // Bắn trượt -> kiểm tra khoảng cách Euclide d <= sqrt(2) tới phần tàu chưa chìm
+        if (bonusMathPoints > 0) {
+          gameState.score += bonusMathPoints;
+        }
+        playSplashSound();
+
+        const minDistSq = getMinDistSquaredToActiveShips(targetX, targetY);
+        const nearWarning = minDistSq <= 2; // d <= sqrt(2) <=> d^2 <= 2
+
+        if (nearWarning) {
+          const distText = minDistSq === 1 ? 'd = 1' : 'd = √2';
+          showFeedback(
+            `🌊 Trượt mục tiêu tại M(${targetX}; ${targetY})${bonusMathPoints ? ` (+${bonusMathPoints}đ tư duy vectơ)` : ''}. 📡 CẢNH BÁO SÓNG ÂM: Mục tiêu địch ở rất gần (${distText} ≤ √2)!`,
+            'warning'
+          );
+          prependLog(
+            `🌊 <b>Trượt tại M(${targetX}; ${targetY})</b> — ${mathFormulaLog}. <span class="text-amber-300">📡 Sóng âm báo gần (${distText})!</span>${bonusMathPoints ? ` <span class="text-purple-300">(+${bonusMathPoints}đ)</span>` : ''}`,
+            'warning'
+          );
+        } else {
+          showFeedback(
+            `🌊 Trượt mục tiêu tại M(${targetX}; ${targetY}) — Vùng biển trống.${bonusMathPoints ? ` (+${bonusMathPoints}đ giải đúng công thức vectơ)` : ''}`,
+            'miss'
+          );
+          prependLog(
+            `🌊 <b>Trượt tại M(${targetX}; ${targetY})</b> — ${mathFormulaLog}.${bonusMathPoints ? ` <span class="text-purple-300">(+${bonusMathPoints}đ tư duy)</span>` : ''}`,
+            'miss'
+          );
+        }
+      }
+
+      // Làm mới đề bài tự động nếu đang ở Chế độ 2 hoặc Chế độ 3
+      if (mode === 2) {
+        generateStationA();
+        renderWeaponControls();
+      } else if (mode === 3) {
+        generateMode3Challenge();
+        renderWeaponControls();
+      } else {
+        document.getElementById('inpX').value = '';
+        document.getElementById('inpY').value = '';
+        document.getElementById('inpX').focus();
+      }
+
+      updateStatsUI();
+      drawBoard();
+      checkVictory();
+    }
+
+    // Tính bình phương khoảng cách Euclide nhỏ nhất từ M(x, y) tới các ô tàu chưa bị bắn trúng
+    function getMinDistSquaredToActiveShips(x, y) {
+      let minSq = Infinity;
+      for (const ship of gameState.ships) {
+        for (const cell of ship.cells) {
+          if (!cell.hit) {
+            const dSq = (cell.x - x) ** 2 + (cell.y - y) ** 2;
+            if (dSq < minSq) minSq = dSq;
+          }
+        }
+      }
+      return minSq;
+    }
+
+    function checkVictory() {
+      const totalCells = gameState.ships.reduce((sum, s) => sum + s.size, 0);
+      if (gameState.hitCount >= totalCells) {
+        gameState.gameOver = true;
+        const shotsCount = gameState.shots.length;
+        const accuracy = shotsCount > 0 ? Math.round((gameState.hitCount / shotsCount) * 100) : 100;
+
+        let rank = 'Thuyền Trưởng Tọa Độ';
+        if (accuracy >= 70 && gameState.score >= 1800) rank = 'Đô Đốc Toán Học Oxy ⭐⭐⭐';
+        else if (accuracy >= 50 || gameState.score >= 1400) rank = 'Hạm Trưởng Tinh Nhuệ ⭐⭐';
+        else rank = 'Hoa Tiêu Mặt Phẳng Oxy ⭐';
+
+        document.getElementById('victoryRank').textContent = `Danh hiệu: ${rank}`;
+        document.getElementById('vicScore').textContent = gameState.score;
+        document.getElementById('vicShots').textContent = shotsCount;
+        document.getElementById('vicAccuracy').textContent = `${accuracy}%`;
+
+        setTimeout(() => {
+          document.getElementById('victoryModal').classList.remove('hidden');
+        }, 650);
+      }
+    }
+
+    /*************************************************************************
+     * 5. CẬP NHẬT GIAO DIỆN THỐNG KÊ, NHẬT KÝ & THÔNG BÁO
+     *************************************************************************/
+    function updateStatsUI() {
+      const totalCells = 10;
+      const remainingCells = totalCells - gameState.hitCount;
+      const sunkShipsCount = gameState.ships.filter(s => s.sunk).length;
+
+      document.getElementById('statScore').textContent = gameState.score;
+      document.getElementById('statShots').textContent = gameState.shots.length;
+      document.getElementById('statRemaining').textContent = `${remainingCells}/${totalCells}`;
+      document.getElementById('fleetSummary').textContent = `${4 - sunkShipsCount}/4 tàu hoạt động`;
+
+      const listEl = document.getElementById('fleetStatusList');
+      listEl.innerHTML = gameState.ships.map(ship => {
+        const hitsOnShip = ship.cells.filter(c => c.hit).length;
+        const dots = ship.cells.map(c =>
+          `<span class="w-2.5 h-2.5 rounded-sm ${c.hit ? 'bg-rose-500' : 'bg-slate-600'}"></span>`
+        ).join('');
+
+        return `
+          <div class="px-2.5 py-2 rounded-xl border ${ship.sunk ? 'bg-rose-950/35 border-rose-500/40' : 'bg-slate-900/75 border-slate-800'} flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold ${ship.sunk ? 'line-through text-rose-300' : 'text-slate-200'}">${ship.name}</div>
+              <div class="text-[10px] text-slate-400">${ship.sunk ? 'Đã đánh chìm!' : `Trúng ${hitsOnShip}/${ship.size}`}</div>
+            </div>
+            <div class="flex items-center gap-1">${dots}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showFeedback(htmlMsg, type) {
+      const el = document.getElementById('feedbackBanner');
+      el.classList.remove('hidden', 'bg-rose-950/60', 'border-rose-500/50', 'text-rose-200',
+        'bg-emerald-950/60', 'border-emerald-500/50', 'text-emerald-200',
+        'bg-amber-950/60', 'border-amber-500/50', 'text-amber-200',
+        'bg-slate-800/80', 'border-slate-600', 'text-slate-200');
+
+      if (type === 'hit') {
+        el.classList.add('bg-emerald-950/60', 'border-emerald-500/50', 'text-emerald-200');
+      } else if (type === 'warning') {
+        el.classList.add('bg-amber-950/60', 'border-amber-500/50', 'text-amber-200');
+      } else if (type === 'error') {
+        el.classList.add('bg-rose-950/60', 'border-rose-500/50', 'text-rose-200');
+      } else {
+        el.classList.add('bg-slate-800/80', 'border-slate-600', 'text-slate-200');
+      }
+
+      el.innerHTML = htmlMsg;
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedbackBanner').classList.add('hidden');
+    }
+
+    function prependLog(htmlMsg, type) {
+      const logEl = document.getElementById('battleLog');
+      const item = document.createElement('div');
+      let styleClass = 'bg-slate-900/75 border-slate-800 text-slate-300';
+      if (type === 'hit') styleClass = 'bg-emerald-950/40 border-emerald-500/35 text-emerald-100';
+      else if (type === 'warning') styleClass = 'bg-amber-950/35 border-amber-500/35 text-amber-100';
+      else if (type === 'error') styleClass = 'bg-rose-950/35 border-rose-500/35 text-rose-200';
+
+      item.className = `p-2.5 rounded-lg border leading-relaxed ${styleClass}`;
+      item.innerHTML = `<span class="text-[10px] font-mono-math text-slate-400 mr-1">#${gameState.shots.length}</span> ${htmlMsg}`;
+      logEl.insertBefore(item, logEl.firstChild);
+    }
+
+    function toggleRevealShips() {
+      gameState.revealShips = !gameState.revealShips;
+      const btn = document.getElementById('btnTeacherMode');
+      const lbl = document.getElementById('revealLabel');
+      if (gameState.revealShips) {
+        lbl.textContent = 'Chế độ GV: Đang hiện tàu';
+        btn.classList.replace('bg-amber-500/15', 'bg-amber-500/35');
+      } else {
+        lbl.textContent = 'Chế độ GV: Ẩn tàu';
+        btn.classList.replace('bg-amber-500/35', 'bg-amber-500/15');
+      }
+      drawBoard();
+    }
+
+    function openRulesModal() {
+      document.getElementById('rulesModal').classList.remove('hidden');
+    }
+
+    function closeRulesModal() {
+      document.getElementById('rulesModal').classList.add('hidden');
+    }
+
+    /*************************************************************************
+     * 6. VẼ HỆ TRỤC TỌA ĐỘ OXY, TÀU CHIẾN & VECTƠ TRÊN HTML5 CANVAS
+     *************************************************************************/
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBoard();
+    }
+
+    function getMetrics() {
+      const size = canvas.parentElement.getBoundingClientRect().width;
+      const padding = Math.max(28, size * 0.068);
+      const span = GRID_MAX - GRID_MIN; // 12 đơn vị (-6 đến 6)
+      const step = (size - padding * 2) / span;
+      const originX = padding + (-GRID_MIN) * step;
+      const originY = padding + GRID_MAX * step;
+      return { size, padding, step, originX, originY };
+    }
+
+    function toPixel(x, y, m) {
+      return {
+        px: m.originX + x * m.step,
+        py: m.originY - y * m.step
+      };
+    }
+
+    function toGrid(px, py, m) {
+      const gx = Math.round((px - m.originX) / m.step);
+      const gy = Math.round((m.originY - py) / m.step);
+      return { x: gx, y: gy };
+    }
+
+    function drawArrow(ctx, fromX, fromY, toX, toY, color, lineWidth = 2.5, headLen = 11) {
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+      const angle = Math.atan2(dy, dx);
+      if (Math.hypot(dx, dy) < 2) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - headLen * Math.cos(angle - Math.PI / 6), toY - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(toX - headLen * Math.cos(angle + Math.PI / 6), toY - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawShipHull(ship, m, isGhost = false) {
+      const first = toPixel(ship.cells[0].x, ship.cells[0].y, m);
+      const last = toPixel(ship.cells[ship.cells.length - 1].x, ship.cells[ship.cells.length - 1].y, m);
+
+      const minX = Math.min(first.px, last.px);
+      const maxX = Math.max(first.px, last.px);
+      const minY = Math.min(first.py, last.py);
+      const maxY = Math.max(first.py, last.py);
+
+      const halfThick = m.step * 0.34;
+      const padEnd = m.step * 0.38;
+
+      ctx.save();
+      ctx.globalAlpha = isGhost ? 0.38 : 0.88;
+      ctx.fillStyle = isGhost ? ship.color : 'rgba(244, 63, 94, 0.28)';
+      ctx.strokeStyle = isGhost ? ship.color : '#fb7185';
+      ctx.lineWidth = 2.2;
+
+      const rx = minX - padEnd;
+      const ry = minY - halfThick;
+      const rw = (maxX - minX) + padEnd * 2;
+      const rh = (maxY - minY) + halfThick * 2;
+      const radius = Math.min(rw, rh) * 0.45;
+
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, radius);
+      ctx.fill();
+      ctx.stroke();
+
+      // Tên tàu khi bị chìm hoàn toàn
+      if (!isGhost) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#fecdd3';
+        ctx.font = `700 ${Math.max(10, m.step * 0.24)}px "Be Vietnam Pro", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ship.name, (minX + maxX) / 2, (minY + maxY) / 2 - halfThick - 9);
+      }
+      ctx.restore();
+    }
+
+    function drawBoard() {
+      const m = getMetrics();
+      const { size, step, originX, originY } = m;
+
+      ctx.clearRect(0, 0, size, size);
+
+      // 1. Vùng hoạt động của tàu [-5; 5] x [-5; 5] tô nền nhẹ để học sinh dễ nhận diện
+      const topLeftZone = toPixel(SHIP_MIN, SHIP_MAX, m);
+      const botRightZone = toPixel(SHIP_MAX, SHIP_MIN, m);
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.08)';
+      ctx.fillRect(
+        topLeftZone.px,
+        topLeftZone.py,
+        botRightZone.px - topLeftZone.px,
+        botRightZone.py - topLeftZone.py
+      );
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(
+        topLeftZone.px,
+        topLeftZone.py,
+        botRightZone.px - topLeftZone.px,
+        botRightZone.py - topLeftZone.py
+      );
+      ctx.setLineDash([]);
+
+      // 2. Đường lưới tọa độ nguyên từ -6 đến 6
+      for (let i = GRID_MIN; i <= GRID_MAX; i++) {
+        const p = toPixel(i, i, m);
+
+        // Đường dọc x = i
+        ctx.beginPath();
+        ctx.strokeStyle = i === 0 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = i === 0 ? 2 : 1;
+        ctx.moveTo(p.px, toPixel(0, GRID_MAX, m).py - step * 0.35);
+        ctx.lineTo(p.px, toPixel(0, GRID_MIN, m).py + step * 0.2);
+        ctx.stroke();
+
+        // Đường ngang y = i
+        ctx.beginPath();
+        ctx.strokeStyle = i === 0 ? 'rgba(56, 189, 248, 0.85)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = i === 0 ? 2 : 1;
+        ctx.moveTo(toPixel(GRID_MIN, 0, m).px - step * 0.2, p.py);
+        ctx.lineTo(toPixel(GRID_MAX, 0, m).px + step * 0.35, p.py);
+        ctx.stroke();
+      }
+
+      // 3. Mũi tên trục Ox, Oy và nhãn trục
+      const xAxisEnd = toPixel(GRID_MAX, 0, m).px + step * 0.45;
+      const yAxisTop = toPixel(0, GRID_MAX, m).py - step * 0.45;
+      drawArrow(ctx, toPixel(GRID_MIN, 0, m).px - 6, originY, xAxisEnd, originY, '#38bdf8', 2.2, 10);
+      drawArrow(ctx, originX, toPixel(0, GRID_MIN, m).py + 6, originX, yAxisTop, '#38bdf8', 2.2, 10);
+
+      const fontSize = Math.max(10, Math.min(13, step * 0.28));
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('x', xAxisEnd - 4, originY + fontSize + 4);
+      ctx.fillText('y', originX - fontSize - 6, yAxisTop + 8);
+      ctx.fillText('O', originX - fontSize - 2, originY + fontSize + 3);
+
+      // Vạch chia số nguyên trên hai trục Ox, Oy
+      ctx.font = `500 ${Math.max(9, fontSize - 1)}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = '#94a3b8';
+      for (let i = GRID_MIN; i <= GRID_MAX; i++) {
+        if (i === 0) continue;
+        const p = toPixel(i, i, m);
+
+        // Số trên trục Ox
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(i), p.px, originY + 5);
+
+        // Số trên trục Oy
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i), originX - 6, p.py);
+      }
+
+      // Các nút chấm nhỏ tại giao điểm lưới nguyên
+      for (let gx = GRID_MIN; gx <= GRID_MAX; gx++) {
+        for (let gy = GRID_MIN; gy <= GRID_MAX; gy++) {
+          const pt = toPixel(gx, gy, m);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+          ctx.beginPath();
+          ctx.arc(pt.px, pt.py, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4. Vẽ thân tàu (nếu đã chìm hoàn toàn hoặc bật Chế độ Giáo viên)
+      for (const ship of gameState.ships) {
+        if (ship.sunk) {
+          drawShipHull(ship, m, false);
+        } else if (gameState.revealShips) {
+          drawShipHull(ship, m, true);
+        }
+      }
+
+      // 5. Vẽ các phát bắn đã thực hiện (Trúng / Trượt)
+      for (const shot of gameState.shots) {
+        if (shot.invalidMath) continue;
+        const pt = toPixel(shot.x, shot.y, m);
+        const r = Math.max(6, step * 0.22);
+
+        if (shot.hit) {
+          // Vòng hào quang đỏ + tâm nổ
+          ctx.save();
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+          ctx.beginPath();
+          ctx.arc(pt.px, pt.py, r * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f43f5e';
+          ctx.strokeStyle = '#ffe4e6';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(pt.px, pt.py, r * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Dấu X xám xanh khi bắn trượt xuống nước
+          ctx.save();
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 2;
+          const d = r * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(pt.px - d, pt.py - d);
+          ctx.lineTo(pt.px + d, pt.py + d);
+          ctx.moveTo(pt.px + d, pt.py - d);
+          ctx.lineTo(pt.px - d, pt.py + d);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 6. Vẽ đường chiếu vuông góc & mũi tên vectơ của phát bắn gần nhất (Giúp học sinh trực quan hóa)
+      if (gameState.lastVisualEffect) {
+        const eff = gameState.lastVisualEffect;
+        const toPt = toPixel(eff.to.x, eff.to.y, m);
+
+        // Đường nét đứt chiếu vuông góc xuống Ox và Oy
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = eff.hit ? 'rgba(251, 113, 133, 0.7)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(toPt.px, toPt.py);
+        ctx.lineTo(toPt.px, originY);
+        ctx.moveTo(toPt.px, toPt.py);
+        ctx.lineTo(originX, toPt.py);
+        ctx.stroke();
+        ctx.restore();
+
+        // Nếu bắn bằng vectơ -> vẽ mũi tên vectơ từ điểm gốc đến M
+        if (eff.type === 'vector' && eff.from) {
+          const fromPt = toPixel(eff.from.x, eff.from.y, m);
+          drawArrow(ctx, fromPt.px, fromPt.py, toPt.px, toPt.py, '#fbbf24', 3, 12);
+        }
+      }
+
+      // 7. Vẽ các điểm trạm radar A, B (khi ở Chế độ 2 hoặc Chế độ 3)
+      if (gameState.weaponMode === 2) {
+        drawRadarMarker(gameState.stationA, 'A', '#fbbf24', m);
+      } else if (gameState.weaponMode === 3 && gameState.mode3Challenge) {
+        drawRadarMarker(gameState.mode3Challenge.A, 'A', '#fbbf24', m);
+        drawRadarMarker(gameState.mode3Challenge.B, 'B', '#34d399', m);
+      }
+
+      // 8. Hiển thị điểm rê chuột (nếu học sinh/giáo viên bật tùy chọn hỗ trợ)
+      if (gameState.hoverPoint) {
+        const hp = gameState.hoverPoint;
+        if (hp.x >= GRID_MIN && hp.x <= GRID_MAX && hp.y >= GRID_MIN && hp.y <= GRID_MAX) {
+          const pt = toPixel(hp.x, hp.y, m);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.8)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(pt.px, pt.py, Math.max(7, step * 0.24), 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (document.getElementById('chkHoverHelper').checked) {
+            const label = `(${hp.x}; ${hp.y})`;
+            ctx.font = '700 12px "JetBrains Mono", monospace';
+            const tw = ctx.measureText(label).width + 12;
+            const bx = Math.min(size - tw - 6, Math.max(6, pt.px + 10));
+            const by = Math.max(24, pt.py - 12);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by - 16, tw, 22, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.stroke();
+
+            ctx.fillStyle = '#67e8f9';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, bx + 6, by - 5);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawRadarMarker(ptGrid, name, color, m) {
+      const pt = toPixel(ptGrid.x, ptGrid.y, m);
+      const r = Math.max(6, m.step * 0.19);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+
+      // Hình thoi radar
+      ctx.beginPath();
+      ctx.moveTo(pt.px, pt.py - r * 1.25);
+      ctx.lineTo(pt.px + r * 1.25, pt.py);
+      ctx.lineTo(pt.px, pt.py + r * 1.25);
+      ctx.lineTo(pt.px - r * 1.25, pt.py);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Nhãn A(x; y)
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(`${name}(${ptGrid.x};${ptGrid.y})`, pt.px + 8, pt.py - 6);
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 7. TƯƠNG TÁC CHUỘT & CẢM ỨNG TRÊN MẶT PHẲNG OXY
+     *************************************************************************/
+    function getPointerGrid(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const px = clientX - rect.left;
+      const py = clientY - rect.top;
+      return toGrid(px, py, getMetrics());
+    }
+
+    canvas.addEventListener('mousemove', (e) => {
+      const g = getPointerGrid(e);
+      if (!gameState.hoverPoint || gameState.hoverPoint.x !== g.x || gameState.hoverPoint.y !== g.y) {
+        gameState.hoverPoint = g;
+        drawBoard();
+      }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      gameState.hoverPoint = null;
+      drawBoard();
+    });
+
+    // Nhấn trực tiếp lên lưới Oxy để điền nhanh tọa độ (hỗ trợ học sinh thao tác thuận tiện)
+    canvas.addEventListener('click', (e) => {
+      const g = getPointerGrid(e);
+      if (g.x < GRID_MIN || g.x > GRID_MAX || g.y < GRID_MIN || g.y > GRID_MAX) return;
+
+      const inpX = document.getElementById('inpX');
+      const inpY = document.getElementById('inpY');
+      if (!inpX || !inpY) return;
+
+      if (gameState.weaponMode === 1) {
+        inpX.value = g.x;
+        inpY.value = g.y;
+        playRadarPing();
+      } else if (gameState.weaponMode === 2) {
+        // Khi nhấn vào điểm M trên lưới ở chế độ 2, tự động tính gợi ý vectơ AM = (x_M - x_A; y_M - y_A)
+        const A = gameState.stationA;
+        inpX.value = g.x - A.x;
+        inpY.value = g.y - A.y;
+        playRadarPing();
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = function () {
+      initNewGame();
+      resizeCanvas();
+    };
+  </script>
+</body>
+</html>
