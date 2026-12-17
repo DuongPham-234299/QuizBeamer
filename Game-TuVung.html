@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Cá Mập Săn Từ - Shark Attack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 22%, #0c4a6e 55%, #082f49 85%, #021a2d 100%);
+      color: #ffffff;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    .font-mono-word {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Animated Light Rays from surface */
+    .light-rays {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .ray {
+      position: absolute;
+      top: -15%;
+      width: 18vw;
+      height: 130vh;
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.22) 0%, rgba(56, 189, 248, 0.06) 45%, transparent 85%);
+      transform-origin: top center;
+      filter: blur(18px);
+      animation: raySway 9s ease-in-out infinite alternate;
+    }
+
+    .ray:nth-child(1) { left: 8%; transform: rotate(18deg); animation-delay: 0s; width: 22vw; }
+    .ray:nth-child(2) { left: 32%; transform: rotate(12deg); animation-delay: -3s; width: 16vw; opacity: 0.75; }
+    .ray:nth-child(3) { left: 58%; transform: rotate(22deg); animation-delay: -6s; width: 24vw; opacity: 0.65; }
+    .ray:nth-child(4) { left: 80%; transform: rotate(15deg); animation-delay: -2s; width: 15vw; opacity: 0.5; }
+
+    @keyframes raySway {
+      0% { transform: rotate(14deg) skewX(-4deg); opacity: 0.55; }
+      100% { transform: rotate(24deg) skewX(4deg); opacity: 0.9; }
+    }
+
+    /* Surface shimmer */
+    .water-surface {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 90px;
+      background: radial-gradient(ellipse at 35% 0%, rgba(224, 242, 254, 0.42) 0%, rgba(56, 189, 248, 0.1) 45%, transparent 75%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Floating bubbles */
+    .bubble {
+      position: fixed;
+      bottom: -40px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.45), rgba(186, 230, 253, 0.12) 60%, rgba(255, 255, 255, 0.05) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      pointer-events: none;
+      z-index: 2;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+      12% { opacity: 0.7; }
+      50% { transform: translateY(-55vh) translateX(18px) scale(1.05); }
+      85% { opacity: 0.5; }
+      100% { transform: translateY(-115vh) translateX(-12px) scale(1.15); opacity: 0; }
+    }
+
+    /* Glassmorphism HUD & Cards */
+    .glass-hud {
+      background: rgba(6, 38, 61, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(125, 211, 252, 0.22);
+    }
+
+    .glass-card {
+      background: rgba(7, 42, 68, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Shark swim animation */
+    @keyframes sharkBob {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    .shark-bob {
+      animation: sharkBob 2.2s ease-in-out infinite;
+    }
+
+    @keyframes tailWag {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(12deg); }
+    }
+
+    .shark-tail {
+      transform-origin: 145px 46px;
+      animation: tailWag 0.55s ease-in-out infinite alternate;
+    }
+
+    @keyframes diverBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .diver-bob {
+      animation: diverBob 3s ease-in-out infinite;
+    }
+
+    /* Error shake */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+
+    .shake-error {
+      animation: shakeError 0.32s ease-in-out;
+    }
+
+    /* Red screen flash on damage */
+    @keyframes redFlash {
+      0% { opacity: 0.55; }
+      100% { opacity: 0; }
+    }
+
+    .flash-active {
+      animation: redFlash 0.55s ease-out forwards;
+    }
+
+    /* Floating +5 XP popup */
+    @keyframes xpFloat {
+      0% { transform: translate(-50%, 0) scale(0.75); opacity: 0; }
+      20% { transform: translate(-50%, -18px) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -78px) scale(1); opacity: 0; }
+    }
+
+    .xp-popup {
+      animation: xpFloat 0.95s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* Word complete reveal banner animation */
+    @keyframes revealPop {
+      0% { transform: translate(-50%, -10px) scale(0.8); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1.06); opacity: 1; }
+      85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -14px) scale(0.95); opacity: 0; }
+    }
+
+    .reveal-banner-anim {
+      animation: revealPop 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Bubble burst particle */
+    @keyframes burstParticle {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    .burst-bubble {
+      position: fixed;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.45));
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      pointer-events: none;
+      animation: burstParticle 0.75s ease-out forwards;
+    }
+
+    /* Warning line pulse */
+    @keyframes dangerPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.85; }
+    }
+
+    .danger-zone {
+      animation: dangerPulse 1.8s ease-in-out infinite;
+    }
+
+    /* Letter glow states */
+    .letter-typed {
+      color: #4ade80;
+      text-shadow: 0 0 14px rgba(74, 222, 128, 0.85), 0 0 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .letter-current {
+      color: #ffffff;
+      border-bottom: 3px solid #38bdf8;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+    }
+
+    .letter-untyped {
+      color: rgba(226, 232, 240, 0.55);
+    }
+
+    .letter-wrong {
+      color: #f87171;
+      text-shadow: 0 0 14px rgba(248, 113, 113, 0.9);
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(125, 211, 252, 0.35); border-radius: 999px; }
+  </style>
+</head>
+<body class="relative flex flex-col justify-between">
+
+  <!-- Underwater Atmosphere -->
+  <div class="water-surface"></div>
+  <div class="light-rays">
+    <div class="ray"></div>
+    <div class="ray"></div>
+    <div class="ray"></div>
+    <div class="ray"></div>
+  </div>
+  <div id="bubbles-container" class="fixed inset-0 pointer-events-none z-[2]"></div>
+
+  <!-- Red Damage Flash Overlay -->
+  <div id="damage-flash" class="fixed inset-0 bg-red-600 opacity-0 pointer-events-none z-50"></div>
+
+  <!-- TOP HUD BAR -->
+  <header id="game-hud" class="glass-hud relative z-30 w-full px-3 sm:px-6 py-2.5 sm:py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Left: Home + Progress + Hint Toggle -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <button id="btn-hud-home" type="button" title="Về màn hình chính" class="p-1.5 sm:p-2 rounded-full bg-sky-950/70 hover:bg-sky-800/80 border border-sky-400/30 text-sky-100 transition cursor-pointer">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/>
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-1.5 bg-sky-950/70 border border-sky-400/30 rounded-full px-2.5 sm:px-3 py-1">
+          <span class="text-sky-300 text-xs font-semibold">Từ</span>
+          <span id="hud-progress" class="text-white text-xs sm:text-sm font-bold font-mono-word">0/10</span>
+        </div>
+
+        <button id="btn-hud-hint" type="button" title="Bật/Tắt gợi ý nghĩa tiếng Việt" class="hidden sm:flex items-center gap-1 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 rounded-full px-2.5 py-1 text-xs font-bold transition cursor-pointer">
+          <span id="hud-hint-label">Ẩn nghĩa</span>
+        </button>
+      </div>
+
+      <!-- Center: Score / XP Bar -->
+      <div class="flex-1 max-w-xs sm:max-w-md mx-1 sm:mx-3 flex flex-col items-center">
+        <div class="relative w-full h-3 sm:h-3.5 bg-slate-900/75 rounded-full border border-sky-300/25 overflow-hidden">
+          <div id="xp-bar-fill" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-300 transition-all duration-300" style="width: 5%;"></div>
+        </div>
+        <div class="flex items-center gap-3 mt-0.5 text-[10px] sm:text-xs font-bold text-sky-200/90">
+          <span>Điểm: <strong id="hud-score" class="text-white font-mono-word">0</strong></span>
+          <span>Chuỗi: <strong id="hud-streak" class="text-amber-300 font-mono-word">0</strong>🔥</span>
+        </div>
+      </div>
+
+      <!-- Right: Hearts, WPM, XP, Mute -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5">
+        <div id="hud-hearts" class="flex items-center gap-0.5 sm:gap-1" aria-label="Mạng sống"></div>
+
+        <div class="hidden md:flex flex-col items-center leading-none bg-sky-950/60 border border-sky-400/25 rounded-lg px-2.5 py-1">
+          <span id="hud-wpm" class="text-sm font-extrabold text-white font-mono-word">0</span>
+          <span class="text-[9px] text-sky-300 font-semibold tracking-wider">WPM</span>
+        </div>
+
+        <div class="flex items-center gap-1 bg-amber-500/20 border border-amber-400/45 rounded-full px-2.5 sm:px-3 py-1">
+          <span class="text-amber-400 text-xs sm:text-sm">💧</span>
+          <span id="hud-xp" class="text-amber-200 text-xs sm:text-sm font-extrabold font-mono-word">0</span>
+        </div>
+
+        <button id="btn-mute" type="button" title="Bật/Tắt âm thanh" class="p-1.5 sm:p-2 rounded-full bg-sky-950/70 hover:bg-sky-800/80 border border-sky-400/30 text-sky-100 transition cursor-pointer">
+          <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-red-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN GAMEPLAY ARENA -->
+  <main id="game-arena" class="relative z-20 flex-1 w-full overflow-hidden flex flex-col justify-center cursor-text">
+
+    <!-- Vietnamese Meaning Pill Badge (Shown when hintMode === 'always') -->
+    <div id="meaning-container" class="absolute top-6 sm:top-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 transition-all duration-300 opacity-0 pointer-events-none">
+      <div class="bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-bold text-lg sm:text-2xl md:text-3xl px-6 sm:px-8 py-2 rounded-full border-2 border-emerald-200/80 shadow-[0_0_28px_rgba(16,185,129,0.55)] text-center max-w-[90vw]">
+        <span id="word-meaning">tam giác</span>
+      </div>
+      <div id="word-pos" class="text-xs sm:text-sm font-medium text-sky-200/90 bg-sky-950/60 px-3 py-0.5 rounded-full border border-sky-400/25">
+        hình học
+      </div>
+    </div>
+
+    <!-- Celebration Reveal Banner when student completes a word -->
+    <div id="reveal-banner" class="hidden absolute top-20 sm:top-24 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
+      <div class="bg-gradient-to-r from-emerald-500/95 via-teal-500/95 to-sky-500/95 backdrop-blur-md border-2 border-emerald-200 text-white px-6 sm:px-8 py-3 rounded-2xl shadow-[0_14px_40px_rgba(16,185,129,0.55)] text-center">
+        <div class="text-[11px] uppercase tracking-widest text-emerald-100 font-bold mb-0.5">Chính xác! +5 XP</div>
+        <div class="text-lg sm:text-2xl font-extrabold whitespace-nowrap">
+          <span id="reveal-en" class="font-mono-word text-amber-200">triangle</span>
+          <span class="mx-2 text-white/80">=</span>
+          <span id="reveal-vi">tam giác</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left Finish / Danger Zone Line -->
+    <div class="absolute left-[11%] sm:left-[12%] top-0 bottom-0 w-0.5 border-l-2 border-dashed border-red-400/50 danger-zone pointer-events-none z-10"></div>
+
+    <!-- Submarine Defender on Left Edge -->
+    <div class="absolute left-2 sm:left-5 top-1/2 -translate-y-1/2 z-20 diver-bob pointer-events-none">
+      <svg class="w-14 h-14 sm:w-20 sm:h-20 drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]" viewBox="0 0 100 100" fill="none">
+        <circle cx="15" cy="30" r="3" fill="rgba(224,242,254,0.7)"/>
+        <circle cx="10" cy="20" r="2" fill="rgba(224,242,254,0.5)"/>
+        <path d="M46 28V16H55" stroke="#fbbf24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="52" cy="54" rx="34" ry="22" fill="#f59e0b" stroke="#fef3c7" stroke-width="2.5"/>
+        <rect x="38" y="28" width="22" height="10" rx="4" fill="#d97706" stroke="#fef3c7" stroke-width="2"/>
+        <path d="M16 44L16 64M10 48L22 60" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="44" cy="54" r="6" fill="#38bdf8" stroke="#fef3c7" stroke-width="2.5"/>
+        <circle cx="62" cy="54" r="6" fill="#38bdf8" stroke="#fef3c7" stroke-width="2.5"/>
+        <circle cx="42" cy="52" r="2" fill="#ffffff" opacity="0.8"/>
+        <circle cx="60" cy="52" r="2" fill="#ffffff" opacity="0.8"/>
+        <ellipse cx="85" cy="54" rx="4" ry="6" fill="#fef08a"/>
+      </svg>
+    </div>
+
+    <!-- Swimming Shark + Target Word Container -->
+    <div id="shark-entity" class="absolute top-1/2 -translate-y-1/2 z-25 flex flex-col items-center pointer-events-none opacity-0" style="left: 75%;">
+      <div id="xp-popup-anchor" class="relative w-full h-0"></div>
+
+      <div class="shark-bob relative">
+        <svg class="w-32 h-20 sm:w-44 sm:h-28 drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)]" viewBox="0 0 180 100" fill="none">
+          <g class="shark-tail">
+            <path d="M142 48 L174 22 Q168 48 175 74 L142 52 Z" fill="#5da9c4" stroke="#2c6f89" stroke-width="2" stroke-linejoin="round"/>
+          </g>
+          <path d="M78 30 Q92 4 108 32 Z" fill="#5da9c4" stroke="#2c6f89" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M74 62 Q86 84 100 66 Z" fill="#468ea8" stroke="#2c6f89" stroke-width="1.5"/>
+          <path d="M14 52 C14 28, 52 20, 96 26 C125 30, 142 42, 150 50 C142 60, 122 72, 92 74 C48 76, 14 68, 14 52 Z" fill="#7ec8de" stroke="#2c6f89" stroke-width="2.5"/>
+          <path d="M18 54 C24 68, 54 73, 92 72 C112 71, 128 65, 138 58 C116 62, 86 60, 56 58 C38 57, 24 56, 18 54 Z" fill="#e0f2fe"/>
+          <path d="M64 46 Q67 52 64 58" stroke="#2c6f89" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M71 45 Q74 52 71 59" stroke="#2c6f89" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M78 46 Q81 52 78 58" stroke="#2c6f89" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="42" cy="44" r="5.5" fill="#0f172a"/>
+          <circle cx="40.5" cy="42.5" r="2" fill="#ffffff"/>
+          <ellipse cx="48" cy="52" rx="4.5" ry="2.5" fill="#fda4af" opacity="0.65"/>
+          <path d="M22 57 Q34 65 48 61" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <path d="M28 59 L30 63 L33 60 M36 60 L38 64 L41 60" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="#ffffff"/>
+          <path d="M76 58 Q66 80 94 74 Q88 64 84 58 Z" fill="#6ab9d3" stroke="#2c6f89" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div id="word-display-box" class="mt-1 sm:mt-2 px-4 sm:px-5 py-1.5 sm:py-2 rounded-2xl bg-slate-950/65 backdrop-blur-md border border-sky-300/35 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+        <div id="target-word" class="font-mono-word text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-[0.18em] flex items-center justify-center whitespace-nowrap"></div>
+      </div>
+    </div>
+
+    <div id="splash-container" class="fixed inset-0 pointer-events-none z-30"></div>
+  </main>
+
+  <!-- BOTTOM HINT & MOBILE INPUT BAR -->
+  <footer class="relative z-30 w-full px-4 pb-3 sm:pb-5 pt-2 flex flex-col items-center gap-2">
+    <div class="w-full max-w-sm flex items-center justify-center">
+      <input
+        id="typing-input"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        placeholder="Chạm vào đây để gõ (Mobile)..."
+        class="w-full text-center text-sm bg-sky-950/65 border border-sky-400/35 focus:border-emerald-400 focus:outline-none text-white placeholder-sky-300/70 rounded-full py-2 px-4 backdrop-blur-sm transition sm:opacity-85 sm:hover:opacity-100"
+      />
+    </div>
+    <p class="text-[11px] sm:text-xs font-medium text-sky-200/80 tracking-wide text-center drop-shadow">
+      Gõ đủ từ để đẩy lùi cá mập • <span class="text-amber-300 font-bold">+5 XP</span> mỗi từ
+    </p>
+  </footer>
+
+  <!-- START SCREEN MODAL -->
+  <div id="start-modal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-2xl rounded-3xl p-5 sm:p-7 flex flex-col items-center text-center my-auto">
+      <div class="mb-1 shark-bob">
+        <svg class="w-24 h-14 drop-shadow-[0_6px_16px_rgba(56,189,248,0.4)]" viewBox="0 0 180 100" fill="none">
+          <path d="M142 48 L174 22 Q168 48 175 74 L142 52 Z" fill="#5da9c4" stroke="#2c6f89" stroke-width="2"/>
+          <path d="M78 30 Q92 4 108 32 Z" fill="#5da9c4" stroke="#2c6f89" stroke-width="2"/>
+          <path d="M14 52 C14 28, 52 20, 96 26 C125 30, 142 42, 150 50 C142 60, 122 72, 92 74 C48 76, 14 68, 14 52 Z" fill="#7ec8de" stroke="#2c6f89" stroke-width="2.5"/>
+          <path d="M18 54 C24 68, 54 73, 92 72 C112 71, 128 65, 138 58 C116 62, 86 60, 56 58 C38 57, 24 56, 18 54 Z" fill="#e0f2fe"/>
+          <circle cx="42" cy="44" r="5.5" fill="#0f172a"/>
+          <circle cx="40.5" cy="42.5" r="2" fill="#ffffff"/>
+          <path d="M22 57 Q34 65 48 61" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </div>
+
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-200 via-white to-emerald-300 tracking-tight">
+        Cá Mập Săn Từ
+      </h1>
+      <p class="text-sky-200/85 text-xs sm:text-sm mt-1 mb-4">
+        Gõ nhanh từ vựng tiếng Anh trước khi cá mập chạm tàu ngầm!
+      </p>
+
+      <!-- Topic Selector -->
+      <div class="w-full text-left mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-sky-300">Chọn chủ đề từ vựng</label>
+          <button id="btn-open-custom" type="button" class="text-xs font-bold text-amber-300 hover:text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 rounded-full px-3 py-1 transition cursor-pointer">
+            ➕ Tự thêm từ (<span id="custom-count-badge">0</span>)
+          </button>
+        </div>
+        <div id="topic-selector" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button type="button" data-topic="geometry" class="topic-btn p-2.5 rounded-xl border border-emerald-400 bg-emerald-500/25 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+            📐 Toán - Hình học
+          </button>
+          <button type="button" data-topic="algebra" class="topic-btn p-2.5 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            🧮 Toán - Đại số
+          </button>
+          <button type="button" data-topic="ielts" class="topic-btn p-2.5 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            🎓 IELTS Cơ Bản
+          </button>
+          <button type="button" data-topic="daily" class="topic-btn p-2.5 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            💬 Giao Tiếp
+          </button>
+          <button type="button" data-topic="custom" class="topic-btn col-span-2 p-2.5 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+            ⭐ Từ của tôi (Tự thêm)
+          </button>
+        </div>
+      </div>
+
+      <!-- Difficulty & Hint Mode Row -->
+      <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+        <div class="text-left">
+          <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">Chọn độ khó</label>
+          <div id="difficulty-selector" class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-diff="easy" class="diff-btn p-2 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs transition cursor-pointer">
+              🐢 Dễ
+            </button>
+            <button type="button" data-diff="medium" class="diff-btn p-2 rounded-xl border border-amber-400 bg-amber-500/25 text-white font-semibold text-xs transition cursor-pointer">
+              🦈 Vừa
+            </button>
+            <button type="button" data-diff="hard" class="diff-btn p-2 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs transition cursor-pointer">
+              ⚡ Khó
+            </button>
+          </div>
+        </div>
+
+        <div class="text-left">
+          <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">Hiển thị nghĩa khi bơi</label>
+          <div id="hint-selector" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-hint="after" class="hint-btn p-2 rounded-xl border border-emerald-400 bg-emerald-500/25 text-white font-semibold text-xs transition cursor-pointer">
+              Ẩn nghĩa (Hiện sau khi gõ)
+            </button>
+            <button type="button" data-hint="always" class="hint-btn p-2 rounded-xl border border-sky-400/30 bg-sky-950/60 hover:bg-sky-900/70 text-sky-100 font-semibold text-xs transition cursor-pointer">
+              Hiện gợi ý nghĩa luôn
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline warning if custom topic empty -->
+      <div id="start-warning" class="hidden w-full mb-3 text-xs font-semibold text-amber-200 bg-amber-500/20 border border-amber-400/40 rounded-xl px-3 py-2">
+        Bạn chưa có từ nào trong "Từ của tôi". Hãy bấm nút "➕ Tự thêm từ" trước nhé!
+      </div>
+
+      <!-- Start Button -->
+      <button id="btn-start" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-lg shadow-[0_10px_28px_rgba(16,185,129,0.45)] active:scale-[0.98] transition cursor-pointer">
+        BẮT ĐẦU CHƠI 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- CUSTOM VOCABULARY MODAL -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-xl max-h-[90vh] rounded-3xl p-5 sm:p-6 flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Tự thêm từ & nghĩa</h2>
+          <p class="text-xs text-sky-200/80">Dữ liệu tự động lưu an toàn trên trình duyệt của bạn.</p>
+        </div>
+        <button id="btn-close-custom" type="button" class="p-2 rounded-full bg-sky-950/70 hover:bg-sky-800 border border-sky-400/30 text-sky-200 cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-3">
+        <input id="custom-en-input" type="text" placeholder="Từ tiếng Anh (vd: cylinder)" class="sm:col-span-5 bg-sky-950/70 border border-sky-400/35 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-sm text-white placeholder-sky-300/60">
+        <input id="custom-vi-input" type="text" placeholder="Nghĩa tiếng Việt (vd: hình trụ)" class="sm:col-span-5 bg-sky-950/70 border border-sky-400/35 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-sm text-white placeholder-sky-300/60">
+        <button id="btn-add-single" type="button" class="sm:col-span-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm rounded-xl py-2 transition cursor-pointer">
+          Thêm
+        </button>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-sky-300 mb-1">Hoặc dán nhiều dòng (<code class="text-amber-300">word: nghĩa</code> hoặc <code class="text-amber-300">word - nghĩa</code>):</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <textarea id="custom-bulk-input" rows="3" placeholder="sphere: hình cầu&#10;cone - hình nón&#10;pyramid: hình chóp" class="flex-1 bg-sky-950/70 border border-sky-400/35 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-2 text-xs text-white placeholder-sky-300/50 resize-none"></textarea>
+          <button id="btn-add-bulk" type="button" class="sm:w-28 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs rounded-xl py-2 px-3 transition cursor-pointer">
+            Nhập danh sách
+          </button>
+        </div>
+      </div>
+
+      <div id="custom-msg" class="hidden text-xs font-semibold text-emerald-300 mb-2"></div>
+
+      <div class="flex items-center justify-between text-xs font-bold text-sky-300 mb-1.5">
+        <span>Danh sách đã lưu (<span id="custom-list-count">0</span> từ)</span>
+        <button id="btn-clear-custom" type="button" class="text-rose-300 hover:text-rose-200 underline cursor-pointer">Xóa tất cả</button>
+      </div>
+      <div id="custom-word-list" class="flex-1 overflow-y-auto max-h-48 space-y-1.5 pr-1"></div>
+
+      <div class="mt-4 flex justify-end">
+        <button id="btn-done-custom" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-sm cursor-pointer">
+          Xong & Quay lại
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME OVER / SUMMARY MODAL -->
+  <div id="gameover-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm overflow-y-auto">
+    <div class="glass-card w-full max-w-lg rounded-3xl p-5 sm:p-7 flex flex-col items-center text-center my-auto">
+      <div id="end-emoji" class="text-4xl mb-1">🦈</div>
+      <h2 id="end-title" class="text-2xl sm:text-3xl font-extrabold text-white">Hết mạng rồi!</h2>
+      <p id="end-subtitle" class="text-sky-200/85 text-sm mt-1 mb-4">Cá mập đã tiến quá gần tàu ngầm.</p>
+
+      <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div class="bg-sky-950/70 border border-sky-400/25 rounded-2xl p-2.5">
+          <div class="text-[11px] text-sky-300 font-medium">Điểm</div>
+          <div id="final-score" class="text-lg sm:text-xl font-extrabold text-white font-mono-word">0</div>
+        </div>
+        <div class="bg-sky-950/70 border border-sky-400/25 rounded-2xl p-2.5">
+          <div class="text-[11px] text-sky-300 font-medium">Tổng XP</div>
+          <div id="final-xp" class="text-lg sm:text-xl font-extrabold text-amber-300 font-mono-word">0</div>
+        </div>
+        <div class="bg-sky-950/70 border border-sky-400/25 rounded-2xl p-2.5">
+          <div class="text-[11px] text-sky-300 font-medium">Tốc độ gõ</div>
+          <div id="final-wpm" class="text-lg sm:text-xl font-extrabold text-emerald-300 font-mono-word">0 WPM</div>
+        </div>
+        <div class="bg-sky-950/70 border border-sky-400/25 rounded-2xl p-2.5">
+          <div class="text-[11px] text-sky-300 font-medium">Độ chính xác</div>
+          <div id="final-accuracy" class="text-lg sm:text-xl font-extrabold text-sky-200 font-mono-word">100%</div>
+        </div>
+      </div>
+
+      <div class="w-full text-left mb-5">
+        <div class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">Ôn lại các từ đã gặp</div>
+        <div id="review-words-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+      </div>
+
+      <div class="w-full flex gap-3">
+        <button id="btn-menu" type="button" class="flex-1 py-3 rounded-2xl bg-sky-900/80 hover:bg-sky-800 border border-sky-400/35 text-white font-bold text-sm sm:text-base transition cursor-pointer">
+          Về màn hình chính
+        </button>
+        <button id="btn-restart" type="button" class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-[0_8px_22px_rgba(16,185,129,0.4)] transition cursor-pointer">
+          Chơi lại 🔄
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCRIPT -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. VOCABULARY DATA
+      // =========================================================================
+      const CUSTOM_STORAGE_KEY = 'shark_attack_custom_vocab_v2';
+
+      const VOCAB_DATA = {
+        geometry: [
+          { word: "triangle", meaning: "tam giác", pos: "hình học" },
+          { word: "parallel", meaning: "song song", pos: "hình học" },
+          { word: "perpendicular", meaning: "vuông góc", pos: "hình học" },
+          { word: "polygon", meaning: "đa giác", pos: "hình học" },
+          { word: "circle", meaning: "đường tròn", pos: "hình học" },
+          { word: "radius", meaning: "bán kính", pos: "hình học" },
+          { word: "diameter", meaning: "đường kính", pos: "hình học" },
+          { word: "chord", meaning: "dây cung", pos: "hình học" },
+          { word: "tangent", meaning: "tiếp tuyến", pos: "hình học" },
+          { word: "angle", meaning: "góc", pos: "hình học" },
+          { word: "hypotenuse", meaning: "cạnh huyền", pos: "hình học" },
+          { word: "perimeter", meaning: "chu vi", pos: "hình học" },
+          { word: "area", meaning: "diện tích", pos: "hình học" },
+          { word: "volume", meaning: "thể tích", pos: "hình học" },
+          { word: "cylinder", meaning: "hình trụ", pos: "hình học" },
+          { word: "sphere", meaning: "hình cầu", pos: "hình học" },
+          { word: "cone", meaning: "hình nón", pos: "hình học" },
+          { word: "symmetry", meaning: "đối xứng", pos: "hình học" },
+          { word: "congruent", meaning: "bằng nhau", pos: "hình học" },
+          { word: "similar", meaning: "đồng dạng", pos: "hình học" }
+        ],
+        algebra: [
+          { word: "equation", meaning: "phương trình", pos: "đại số" },
+          { word: "inequality", meaning: "bất phương trình", pos: "đại số" },
+          { word: "variable", meaning: "biến số", pos: "đại số" },
+          { word: "constant", meaning: "hằng số", pos: "đại số" },
+          { word: "coefficient", meaning: "hệ số", pos: "đại số" },
+          { word: "polynomial", meaning: "đa thức", pos: "đại số" },
+          { word: "quadratic", meaning: "bậc hai", pos: "đại số" },
+          { word: "linear", meaning: "tuyến tính", pos: "đại số" },
+          { word: "function", meaning: "hàm số", pos: "đại số" },
+          { word: "domain", meaning: "tập xác định", pos: "đại số" },
+          { word: "range", meaning: "tập giá trị", pos: "đại số" },
+          { word: "root", meaning: "nghiệm", pos: "đại số" },
+          { word: "factor", meaning: "nhân tử", pos: "đại số" },
+          { word: "exponent", meaning: "số mũ", pos: "đại số" },
+          { word: "logarithm", meaning: "lôgarit", pos: "đại số" },
+          { word: "sequence", meaning: "dãy số", pos: "đại số" },
+          { word: "series", meaning: "chuỗi số", pos: "đại số" },
+          { word: "matrix", meaning: "ma trận", pos: "đại số" },
+          { word: "fraction", meaning: "phân số", pos: "đại số" },
+          { word: "ratio", meaning: "tỉ số", pos: "đại số" }
+        ],
+        ielts: [
+          { word: "self-determination", meaning: "quyền tự quyết", pos: "IELTS" },
+          { word: "sustainable", meaning: "bền vững", pos: "IELTS" },
+          { word: "biodiversity", meaning: "đa dạng sinh học", pos: "IELTS" },
+          { word: "autonomy", meaning: "quyền tự chủ", pos: "IELTS" },
+          { word: "majority", meaning: "đa số", pos: "IELTS" },
+          { word: "resilient", meaning: "kiên cường", pos: "IELTS" },
+          { word: "inevitable", meaning: "không thể tránh khỏi", pos: "IELTS" },
+          { word: "ambiguous", meaning: "mơ hồ", pos: "IELTS" },
+          { word: "pragmatic", meaning: "thực tế", pos: "IELTS" },
+          { word: "innovation", meaning: "sự đổi mới", pos: "IELTS" },
+          { word: "phenomenon", meaning: "hiện tượng", pos: "IELTS" },
+          { word: "perspective", meaning: "góc nhìn", pos: "IELTS" },
+          { word: "consequence", meaning: "hậu quả", pos: "IELTS" },
+          { word: "fluctuate", meaning: "dao động", pos: "IELTS" },
+          { word: "contribute", meaning: "đóng góp", pos: "IELTS" },
+          { word: "curriculum", meaning: "chương trình học", pos: "IELTS" },
+          { word: "significant", meaning: "đáng kể", pos: "IELTS" },
+          { word: "hypothesis", meaning: "giả thuyết", pos: "IELTS" }
+        ],
+        daily: [
+          { word: "confident", meaning: "tự tin", pos: "giao tiếp" },
+          { word: "generous", meaning: "hào phóng", pos: "giao tiếp" },
+          { word: "curious", meaning: "tò mò", pos: "giao tiếp" },
+          { word: "patient", meaning: "kiên nhẫn", pos: "giao tiếp" },
+          { word: "schedule", meaning: "lịch trình", pos: "giao tiếp" },
+          { word: "recommend", meaning: "đề xuất", pos: "giao tiếp" },
+          { word: "delicious", meaning: "ngon miệng", pos: "giao tiếp" },
+          { word: "neighbor", meaning: "hàng xóm", pos: "giao tiếp" },
+          { word: "celebrate", meaning: "ăn mừng", pos: "giao tiếp" },
+          { word: "vacation", meaning: "kỳ nghỉ", pos: "giao tiếp" },
+          { word: "comfortable", meaning: "thoải mái", pos: "giao tiếp" },
+          { word: "appointment", meaning: "cuộc hẹn", pos: "giao tiếp" },
+          { word: "grateful", meaning: "biết ơn", pos: "giao tiếp" },
+          { word: "journey", meaning: "hành trình", pos: "giao tiếp" },
+          { word: "promise", meaning: "lời hứa", pos: "giao tiếp" },
+          { word: "memories", meaning: "kỷ niệm", pos: "giao tiếp" },
+          { word: "friendly", meaning: "thân thiện", pos: "giao tiếp" },
+          { word: "adventure", meaning: "phiêu lưu", pos: "giao tiếp" }
+        ],
+        custom: []
+      };
+
+      function loadCustomVocab() {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            const raw = localStorage.getItem(CUSTOM_STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                VOCAB_DATA.custom = parsed;
+              }
+            }
+          }
+        } catch (e) {
+          // Safe fallback in sandboxed iframes
+        }
+        updateCustomCounts();
+      }
+
+      function saveCustomVocab() {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(VOCAB_DATA.custom));
+          }
+        } catch (e) {
+          // Safe fallback
+        }
+        updateCustomCounts();
+      }
+
+      function updateCustomCounts() {
+        const count = VOCAB_DATA.custom.length;
+        const b1 = document.getElementById('custom-count-badge');
+        const b2 = document.getElementById('custom-list-count');
+        if (b1) b1.textContent = count;
+        if (b2) b2.textContent = count;
+      }
+
+      // =========================================================================
+      // 2. SAFE WEB AUDIO API SOUND ENGINE
+      // =========================================================================
+      class SoundFX {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(function () {});
+            }
+          } catch (e) {
+            this.ctx = null;
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playClick() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(620, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(340, this.ctx.currentTime + 0.045);
+            gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.05);
+          } catch (e) {}
+        }
+
+        playError() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+            osc.frequency.linearRampToValueAtTime(110, this.ctx.currentTime + 0.14);
+            gain.gain.setValueAtTime(0.11, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.15);
+          } catch (e) {}
+        }
+
+        playWordComplete() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              const t = this.ctx.currentTime + idx * 0.065;
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.09, t);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.25);
+            });
+          } catch (e) {}
+        }
+
+        playHurt() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(220, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(75, this.ctx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.32);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.32);
+          } catch (e) {}
+        }
+
+        playGameOver() {
+          if (this.muted) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+            const notes = [392.00, 349.23, 311.13, 261.63];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              const t = this.ctx.currentTime + idx * 0.14;
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(freq, t);
+              gain.gain.setValueAtTime(0.1, t);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.35);
+            });
+          } catch (e) {}
+        }
+      }
+
+      const sfx = new SoundFX();
+
+      // =========================================================================
+      // 3. GAME STATE & DOM REFERENCES
+      // =========================================================================
+      const TOTAL_WORDS_PER_ROUND = 10;
+      const DIFFICULTY_SPEED = { easy: 4.0, medium: 6.2, hard: 9.0 };
+
+      const state = {
+        status: 'menu', // 'menu' | 'playing' | 'revealing' | 'gameover'
+        topic: 'geometry',
+        difficulty: 'medium',
+        hintMode: 'after',
+        wordsQueue: [],
+        encounteredWords: [],
+        currentWordObj: null,
+        typedIndex: 0,
+        wrongFlash: false,
+        wordIndex: 0,
+        completedWords: 0,
+        totalWords: 10,
+        lives: 3,
+        maxLives: 3,
+        score: 0,
+        xp: 0,
+        streak: 0,
+        typedChars: 0,
+        correctChars: 0,
+        startTime: 0,
+        sharkX: 76,
+        lastFrameTime: 0,
+        rafId: null,
+        revealTimer: null
+      };
+
+      const elBubbles = document.getElementById('bubbles-container');
+      const elGameArena = document.getElementById('game-arena');
+      const elStartModal = document.getElementById('start-modal');
+      const elCustomModal = document.getElementById('custom-modal');
+      const elGameOverModal = document.getElementById('gameover-modal');
+      const elShark = document.getElementById('shark-entity');
+      const elMeaningContainer = document.getElementById('meaning-container');
+      const elWordMeaning = document.getElementById('word-meaning');
+      const elWordPos = document.getElementById('word-pos');
+      const elRevealBanner = document.getElementById('reveal-banner');
+      const elRevealEn = document.getElementById('reveal-en');
+      const elRevealVi = document.getElementById('reveal-vi');
+      const elTargetWord = document.getElementById('target-word');
+      const elWordBox = document.getElementById('word-display-box');
+      const elDamageFlash = document.getElementById('damage-flash');
+      const elXpPopupAnchor = document.getElementById('xp-popup-anchor');
+      const elXpBarFill = document.getElementById('xp-bar-fill');
+      const elHudProgress = document.getElementById('hud-progress');
+      const elHudScore = document.getElementById('hud-score');
+      const elHudStreak = document.getElementById('hud-streak');
+      const elHudHearts = document.getElementById('hud-hearts');
+      const elHudWpm = document.getElementById('hud-wpm');
+      const elHudXp = document.getElementById('hud-xp');
+      const elHudHintLabel = document.getElementById('hud-hint-label');
+      const elTypingInput = document.getElementById('typing-input');
+      const elSplashContainer = document.getElementById('splash-container');
+
+      // =========================================================================
+      // 4. VISUAL EFFECTS & HELPERS
+      // =========================================================================
+      function createBubbles() {
+        elBubbles.innerHTML = '';
+        for (let i = 0; i < 18; i++) {
+          const b = document.createElement('div');
+          b.className = 'bubble';
+          const size = Math.random() * 22 + 8;
+          b.style.width = size + 'px';
+          b.style.height = size + 'px';
+          b.style.left = (Math.random() * 100) + '%';
+          b.style.animationDuration = (Math.random() * 9 + 7) + 's';
+          b.style.animationDelay = (-Math.random() * 12) + 's';
+          elBubbles.appendChild(b);
+        }
+      }
+
+      function spawnBubbleBurst(element) {
+        const rect = element.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        for (let i = 0; i < 14; i++) {
+          const p = document.createElement('div');
+          p.className = 'burst-bubble';
+          const size = Math.random() * 14 + 6;
+          const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.4;
+          const dist = Math.random() * 90 + 40;
+          p.style.width = size + 'px';
+          p.style.height = size + 'px';
+          p.style.left = cx + 'px';
+          p.style.top = cy + 'px';
+          p.style.setProperty('--dx', (Math.cos(angle) * dist) + 'px');
+          p.style.setProperty('--dy', (Math.sin(angle) * dist) + 'px');
+          elSplashContainer.appendChild(p);
+          setTimeout(function () { p.remove(); }, 800);
+        }
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function renderHearts() {
+        elHudHearts.innerHTML = '';
+        for (let i = 0; i < state.maxLives; i++) {
+          const filled = i < state.lives;
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 24 24');
+          svg.setAttribute('class', 'w-5 h-5 sm:w-6 sm:h-6 transition-all duration-300 ' + (filled ? 'text-rose-400 scale-100 drop-shadow-[0_0_8px_rgba(251,113,133,0.7)]' : 'text-slate-600/60 scale-90'));
+          svg.innerHTML = '<path fill="currentColor" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>';
+          elHudHearts.appendChild(svg);
+        }
+      }
+
+      function updateHintVisibility() {
+        if (state.hintMode === 'always' && (state.status === 'playing' || state.status === 'revealing')) {
+          elMeaningContainer.classList.remove('opacity-0');
+        } else {
+          elMeaningContainer.classList.add('opacity-0');
+        }
+        if (elHudHintLabel) {
+          elHudHintLabel.textContent = state.hintMode === 'always' ? 'Hiện nghĩa' : 'Ẩn nghĩa';
+        }
+      }
+
+      function updateHUD() {
+        const currentDisplay = state.totalWords > 0 ? Math.min(state.wordIndex + 1, state.totalWords) : 0;
+        elHudProgress.textContent = currentDisplay + '/' + state.totalWords;
+        elHudScore.textContent = state.score;
+        elHudStreak.textContent = state.streak;
+        elHudXp.textContent = state.xp;
+        const barPercent = state.totalWords > 0 ? Math.min(100, Math.max(5, (state.completedWords / state.totalWords) * 100)) : 5;
+        elXpBarFill.style.width = barPercent + '%';
+        renderHearts();
+        updateWPM();
+      }
+
+      function updateWPM() {
+        if (!state.startTime || (state.status !== 'playing' && state.status !== 'revealing')) {
+          elHudWpm.textContent = '0';
+          return;
+        }
+        const elapsedMinutes = (Date.now() - state.startTime) / 60000;
+        if (elapsedMinutes < 0.02) return;
+        const wpm = Math.round((state.correctChars / 5) / elapsedMinutes);
+        elHudWpm.textContent = isFinite(wpm) ? wpm : 0;
+      }
+
+      function renderTargetWord() {
+        if (!state.currentWordObj) return;
+        const word = state.currentWordObj.word;
+        elTargetWord.innerHTML = '';
+        for (let i = 0; i < word.length; i++) {
+          const span = document.createElement('span');
+          span.textContent = word[i];
+          span.className = 'inline-block transition-all duration-100 px-[1px]';
+          if (i < state.typedIndex) {
+            span.classList.add('letter-typed');
+          } else if (i === state.typedIndex) {
+            span.classList.add(state.wrongFlash ? 'letter-wrong' : 'letter-current');
+          } else {
+            span.classList.add('letter-untyped');
+          }
+          elTargetWord.appendChild(span);
+        }
+      }
+
+      function showXpPopup() {
+        const popup = document.createElement('div');
+        popup.className = 'xp-popup absolute left-1/2 -top-6 text-amber-300 font-extrabold text-xl sm:text-2xl drop-shadow-[0_0_12px_rgba(245,158,11,0.95)] whitespace-nowrap';
+        popup.textContent = '+5 XP';
+        elXpPopupAnchor.appendChild(popup);
+        setTimeout(function () { popup.remove(); }, 950);
+      }
+
+      function triggerDamageFlash() {
+        elDamageFlash.classList.remove('flash-active');
+        void elDamageFlash.offsetWidth;
+        elDamageFlash.classList.add('flash-active');
+      }
+
+      // =========================================================================
+      // 5. CORE GAMEPLAY LOOP
+      // =========================================================================
+      function stopTimers() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        if (state.revealTimer) {
+          clearTimeout(state.revealTimer);
+          state.revealTimer = null;
+        }
+      }
+
+      function goToMenu() {
+        stopTimers();
+        state.status = 'menu';
+        elShark.classList.add('opacity-0');
+        elMeaningContainer.classList.add('opacity-0');
+        elRevealBanner.classList.add('hidden');
+        elGameOverModal.style.display = 'none';
+        elGameOverModal.classList.add('hidden');
+        elGameOverModal.classList.remove('flex');
+        elStartModal.style.display = 'flex';
+        elStartModal.classList.remove('hidden');
+      }
+
+      function startGame() {
+        const warning = document.getElementById('start-warning');
+        if (state.topic === 'custom' && VOCAB_DATA.custom.length === 0) {
+          warning.classList.remove('hidden');
+          sfx.playError();
+          return;
+        }
+        warning.classList.add('hidden');
+
+        stopTimers();
+        sfx.init();
+
+        const pool = VOCAB_DATA[state.topic] || VOCAB_DATA.geometry;
+        const count = Math.min(TOTAL_WORDS_PER_ROUND, pool.length);
+
+        state.status = 'playing';
+        state.totalWords = count;
+        state.wordsQueue = shuffleArray(pool).slice(0, count);
+        state.encounteredWords = [];
+        state.wordIndex = 0;
+        state.completedWords = 0;
+        state.lives = state.maxLives;
+        state.score = 0;
+        state.xp = 0;
+        state.streak = 0;
+        state.typedChars = 0;
+        state.correctChars = 0;
+        state.startTime = Date.now();
+
+        // Hide modals unambiguously
+        elStartModal.style.display = 'none';
+        elStartModal.classList.add('hidden');
+        elGameOverModal.style.display = 'none';
+        elGameOverModal.classList.add('hidden');
+        elGameOverModal.classList.remove('flex');
+        elRevealBanner.classList.add('hidden');
+        elShark.classList.remove('opacity-0');
+
+        updateHintVisibility();
+        spawnNextWord();
+        updateHUD();
+
+        elTypingInput.value = '';
+        setTimeout(function () {
+          try { elTypingInput.focus(); } catch (e) {}
+        }, 50);
+
+        state.lastFrameTime = performance.now();
+        state.rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function spawnNextWord() {
+        if (state.wordIndex >= state.wordsQueue.length) {
+          endGame(true);
+          return;
+        }
+        state.status = 'playing';
+        state.currentWordObj = state.wordsQueue[state.wordIndex];
+        state.typedIndex = 0;
+        state.wrongFlash = false;
+        state.sharkX = window.innerWidth < 640 ? 64 : 76;
+
+        if (!state.encounteredWords.some(function (w) { return w.word === state.currentWordObj.word; })) {
+          state.encounteredWords.push({
+            word: state.currentWordObj.word,
+            meaning: state.currentWordObj.meaning,
+            correct: false
+          });
+        }
+
+        elWordMeaning.textContent = state.currentWordObj.meaning;
+        elWordPos.textContent = state.currentWordObj.pos || 'từ tự thêm';
+        elShark.style.left = state.sharkX + '%';
+        updateHintVisibility();
+        renderTargetWord();
+      }
+
+      function handleCharacterInput(char) {
+        if (state.status !== 'playing' || !state.currentWordObj) return;
+        const key = char.toLowerCase();
+        if (!/^[a-z\-]$/.test(key)) return;
+
+        const expected = state.currentWordObj.word[state.typedIndex].toLowerCase();
+        state.typedChars++;
+
+        if (key === expected) {
+          sfx.playClick();
+          state.correctChars++;
+          state.typedIndex++;
+          state.wrongFlash = false;
+          state.sharkX = Math.min(78, state.sharkX + 1.8);
+          renderTargetWord();
+          updateWPM();
+
+          if (state.typedIndex >= state.currentWordObj.word.length) {
+            onWordComplete();
+          }
+        } else {
+          sfx.playError();
+          state.wrongFlash = true;
+          state.streak = 0;
+          updateHUD();
+          renderTargetWord();
+          elWordBox.classList.remove('shake-error');
+          void elWordBox.offsetWidth;
+          elWordBox.classList.add('shake-error');
+          setTimeout(function () {
+            state.wrongFlash = false;
+            renderTargetWord();
+          }, 280);
+        }
+      }
+
+      function onWordComplete() {
+        sfx.playWordComplete();
+        state.status = 'revealing';
+        state.score += 10 + state.streak * 2;
+        state.xp += 5;
+        state.streak++;
+        state.completedWords++;
+        state.wordIndex++;
+
+        const found = state.encounteredWords.find(function (w) { return w.word === state.currentWordObj.word; });
+        if (found) found.correct = true;
+
+        state.sharkX = Math.min(82, state.sharkX + 18);
+        elShark.style.left = state.sharkX + '%';
+        spawnBubbleBurst(elShark);
+        showXpPopup();
+        updateHUD();
+        elTypingInput.value = '';
+
+        elRevealEn.textContent = state.currentWordObj.word;
+        elRevealVi.textContent = state.currentWordObj.meaning;
+        elRevealBanner.classList.remove('hidden', 'reveal-banner-anim');
+        void elRevealBanner.offsetWidth;
+        elRevealBanner.classList.add('reveal-banner-anim');
+
+        state.revealTimer = setTimeout(function () {
+          elRevealBanner.classList.add('hidden');
+          if (state.status === 'revealing') {
+            spawnNextWord();
+          }
+        }, 1800);
+      }
+
+      function onSharkHit() {
+        sfx.playHurt();
+        state.lives--;
+        state.streak = 0;
+        triggerDamageFlash();
+        updateHUD();
+
+        if (state.lives <= 0) {
+          endGame(false);
+        } else {
+          state.sharkX = window.innerWidth < 640 ? 64 : 76;
+          state.typedIndex = 0;
+          renderTargetWord();
+        }
+      }
+
+      function endGame(victory) {
+        stopTimers();
+        state.status = 'gameover';
+
+        const elapsedMinutes = Math.max(0.05, (Date.now() - state.startTime) / 60000);
+        const wpm = Math.round((state.correctChars / 5) / elapsedMinutes);
+        const accuracy = state.typedChars > 0
+          ? Math.round((state.correctChars / state.typedChars) * 100)
+          : 100;
+
+        document.getElementById('end-emoji').textContent = victory ? '🏆' : '🦈';
+        document.getElementById('end-title').textContent = victory ? 'Xuất sắc! Hoàn thành!' : 'Hết mạng rồi!';
+        document.getElementById('end-subtitle').textContent = victory
+          ? 'Bạn đã đẩy lùi toàn bộ đàn cá mập!'
+          : 'Cá mập đã tiến quá gần tàu ngầm.';
+
+        document.getElementById('final-score').textContent = state.score;
+        document.getElementById('final-xp').textContent = state.xp + ' XP';
+        document.getElementById('final-wpm').textContent = (isFinite(wpm) ? wpm : 0) + ' WPM';
+        document.getElementById('final-accuracy').textContent = accuracy + '%';
+
+        const reviewList = document.getElementById('review-words-list');
+        reviewList.innerHTML = '';
+        state.encounteredWords.forEach(function (item) {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-sky-950/60 border border-sky-400/20 rounded-xl px-3 py-2 text-xs sm:text-sm';
+          row.innerHTML =
+            '<div>' +
+              '<span class="font-mono-word font-bold text-amber-200">' + item.word + '</span>' +
+              '<span class="text-sky-300/80 mx-1.5">=</span>' +
+              '<span class="text-white">' + item.meaning + '</span>' +
+            '</div>' +
+            '<span class="' + (item.correct ? 'text-emerald-400' : 'text-rose-400') + ' font-bold">' + (item.correct ? '✓' : '✗') + '</span>';
+          reviewList.appendChild(row);
+        });
+
+        if (!victory) sfx.playGameOver();
+        else sfx.playWordComplete();
+
+        elGameOverModal.style.display = 'flex';
+        elGameOverModal.classList.remove('hidden');
+        elGameOverModal.classList.add('flex');
+      }
+
+      function gameLoop(now) {
+        if (state.status === 'playing') {
+          const dt = Math.min(0.1, (now - state.lastFrameTime) / 1000);
+          const speed = DIFFICULTY_SPEED[state.difficulty] || DIFFICULTY_SPEED.medium;
+          state.sharkX -= speed * dt;
+          elShark.style.left = state.sharkX + '%';
+          if (state.sharkX <= 11.5) {
+            onSharkHit();
+          }
+        }
+        state.lastFrameTime = now;
+        if (state.status === 'playing' || state.status === 'revealing') {
+          state.rafId = requestAnimationFrame(gameLoop);
+        }
+      }
+
+      // =========================================================================
+      // 6. CUSTOM VOCABULARY UI LOGIC
+      // =========================================================================
+      function renderCustomList() {
+        const list = document.getElementById('custom-word-list');
+        list.innerHTML = '';
+        if (VOCAB_DATA.custom.length === 0) {
+          list.innerHTML = '<div class="text-center text-xs text-sky-300/70 py-4">Chưa có từ nào. Hãy thêm từ ở phía trên!</div>';
+          return;
+        }
+        VOCAB_DATA.custom.forEach(function (item, idx) {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between bg-sky-950/70 border border-sky-400/20 rounded-xl px-3 py-1.5 text-xs';
+          row.innerHTML =
+            '<div>' +
+              '<span class="font-mono-word font-bold text-amber-200">' + item.word + '</span>' +
+              '<span class="text-sky-300 mx-1">-</span>' +
+              '<span class="text-white">' + item.meaning + '</span>' +
+            '</div>' +
+            '<button type="button" class="text-rose-300 hover:text-rose-200 font-bold px-2 cursor-pointer">✕</button>';
+          row.querySelector('button').addEventListener('click', function () {
+            VOCAB_DATA.custom.splice(idx, 1);
+            saveCustomVocab();
+            renderCustomList();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function showCustomMsg(text) {
+        const el = document.getElementById('custom-msg');
+        el.textContent = text;
+        el.classList.remove('hidden');
+        setTimeout(function () { el.classList.add('hidden'); }, 2200);
+      }
+
+      function openCustomModal() {
+        sfx.playClick();
+        renderCustomList();
+        elCustomModal.style.display = 'flex';
+        elCustomModal.classList.remove('hidden');
+        elCustomModal.classList.add('flex');
+      }
+
+      function closeCustomModal() {
+        elCustomModal.style.display = 'none';
+        elCustomModal.classList.add('hidden');
+        elCustomModal.classList.remove('flex');
+      }
+
+      // =========================================================================
+      // 7. EVENT LISTENERS & SAFE INITIALIZATION
+      // =========================================================================
+      function bindEvents() {
+        // Start / Restart / Home buttons
+        document.getElementById('btn-start').addEventListener('click', startGame);
+        document.getElementById('btn-restart').addEventListener('click', startGame);
+        document.getElementById('btn-menu').addEventListener('click', goToMenu);
+        document.getElementById('btn-hud-home').addEventListener('click', goToMenu);
+
+        // Topic selection
+        const topicBtns = document.querySelectorAll('.topic-btn');
+        topicBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            sfx.playClick();
+            state.topic = btn.getAttribute('data-topic');
+            topicBtns.forEach(function (b) {
+              b.classList.remove('border-emerald-400', 'bg-emerald-500/25', 'text-white');
+              b.classList.add('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            });
+            btn.classList.remove('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            btn.classList.add('border-emerald-400', 'bg-emerald-500/25', 'text-white');
+            document.getElementById('start-warning').classList.add('hidden');
+          });
+        });
+
+        // Difficulty selection
+        const diffBtns = document.querySelectorAll('.diff-btn');
+        diffBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            sfx.playClick();
+            state.difficulty = btn.getAttribute('data-diff');
+            diffBtns.forEach(function (b) {
+              b.classList.remove('border-amber-400', 'bg-amber-500/25', 'text-white');
+              b.classList.add('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            });
+            btn.classList.remove('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            btn.classList.add('border-amber-400', 'bg-amber-500/25', 'text-white');
+          });
+        });
+
+        // Hint mode selection (start screen + HUD)
+        const hintBtns = document.querySelectorAll('.hint-btn');
+        hintBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            sfx.playClick();
+            state.hintMode = btn.getAttribute('data-hint');
+            hintBtns.forEach(function (b) {
+              b.classList.remove('border-emerald-400', 'bg-emerald-500/25', 'text-white');
+              b.classList.add('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            });
+            btn.classList.remove('border-sky-400/30', 'bg-sky-950/60', 'text-sky-100');
+            btn.classList.add('border-emerald-400', 'bg-emerald-500/25', 'text-white');
+            updateHintVisibility();
+          });
+        });
+
+        document.getElementById('btn-hud-hint').addEventListener('click', function () {
+          sfx.playClick();
+          state.hintMode = state.hintMode === 'always' ? 'after' : 'always';
+          updateHintVisibility();
+        });
+
+        // Mute button
+        document.getElementById('btn-mute').addEventListener('click', function () {
+          const isMuted = sfx.toggleMute();
+          document.getElementById('icon-sound-on').classList.toggle('hidden', isMuted);
+          document.getElementById('icon-sound-off').classList.toggle('hidden', !isMuted);
+        });
+
+        // Custom modal buttons
+        document.getElementById('btn-open-custom').addEventListener('click', openCustomModal);
+        document.getElementById('btn-close-custom').addEventListener('click', closeCustomModal);
+        document.getElementById('btn-done-custom').addEventListener('click', closeCustomModal);
+
+        document.getElementById('btn-add-single').addEventListener('click', function () {
+          const enEl = document.getElementById('custom-en-input');
+          const viEl = document.getElementById('custom-vi-input');
+          const word = enEl.value.trim().toLowerCase().replace(/[^a-z\-]/g, '');
+          const meaning = viEl.value.trim();
+          if (!word || !meaning) {
+            showCustomMsg('Vui lòng nhập từ tiếng Anh (a-z) và nghĩa tiếng Việt!');
+            return;
+          }
+          VOCAB_DATA.custom.push({ word: word, meaning: meaning, pos: 'tự thêm' });
+          saveCustomVocab();
+          renderCustomList();
+          enEl.value = '';
+          viEl.value = '';
+          enEl.focus();
+          sfx.playClick();
+          showCustomMsg('Đã thêm: ' + word + ' = ' + meaning);
+        });
+
+        document.getElementById('btn-add-bulk').addEventListener('click', function () {
+          const ta = document.getElementById('custom-bulk-input');
+          const lines = ta.value.split('\n');
+          let added = 0;
+          lines.forEach(function (line) {
+            const parts = line.split(/[:\-=]/);
+            if (parts.length >= 2) {
+              const word = parts[0].trim().toLowerCase().replace(/[^a-z\-]/g, '');
+              const meaning = parts.slice(1).join(' ').trim();
+              if (word && meaning) {
+                VOCAB_DATA.custom.push({ word: word, meaning: meaning, pos: 'tự thêm' });
+                added++;
+              }
+            }
+          });
+          if (added > 0) {
+            saveCustomVocab();
+            renderCustomList();
+            ta.value = '';
+            sfx.playWordComplete();
+            showCustomMsg('Đã nhập thành công ' + added + ' từ!');
+          } else {
+            showCustomMsg('Không tìm thấy cặp từ hợp lệ. Dùng định dạng: word: nghĩa');
+          }
+        });
+
+        document.getElementById('btn-clear-custom').addEventListener('click', function () {
+          VOCAB_DATA.custom = [];
+          saveCustomVocab();
+          renderCustomList();
+          sfx.playClick();
+        });
+
+        // Physical Desktop Keyboard
+        window.addEventListener('keydown', function (e) {
+          if (state.status !== 'playing') return;
+          if (document.activeElement === elTypingInput) return;
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          if (e.key && e.key.length === 1) {
+            handleCharacterInput(e.key);
+          }
+        });
+
+        // Mobile / Input Box Typing
+        elTypingInput.addEventListener('input', function () {
+          const val = elTypingInput.value;
+          if (val.length > 0) {
+            const lastChar = val[val.length - 1];
+            handleCharacterInput(lastChar);
+          }
+          elTypingInput.value = '';
+        });
+
+        // Tap anywhere on ocean to focus input during gameplay
+        elGameArena.addEventListener('click', function () {
+          if (state.status === 'playing') {
+            try { elTypingInput.focus(); } catch (e) {}
+          }
+        });
+      }
+
+      function init() {
+        createBubbles();
+        loadCustomVocab();
+        renderHearts();
+        bindEvents();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
