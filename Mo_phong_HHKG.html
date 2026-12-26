@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ứng dụng Hình Học Không Gian 3D Động</title>
+  <!-- Tailwind CSS để tạo giao diện hiện đại, gọn đẹp và responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js UMD r128 ổn định từ cdnjs -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --panel-bg: rgba(15, 23, 42, 0.88);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --amber: #f59e0b;
+      --btn-bg: rgba(30, 41, 59, 0.9);
+      --btn-hover: rgba(51, 65, 85, 0.95);
+      --label-bg: rgba(15, 23, 42, 0.82);
+      --label-border: rgba(148, 163, 184, 0.35);
+      --label-text: #f8fafc;
+    }
+
+    html[data-theme="light"] {
+      --bg-canvas: #f1f5f9;
+      --panel-bg: rgba(255, 255, 255, 0.9);
+      --panel-border: rgba(15, 23, 42, 0.14);
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --amber: #d97706;
+      --btn-bg: rgba(241, 245, 249, 0.95);
+      --btn-hover: rgba(226, 232, 240, 1);
+      --label-bg: rgba(255, 255, 255, 0.9);
+      --label-border: rgba(15, 23, 42, 0.22);
+      --label-text: #0f172a;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      overflow: hidden;
+    }
+
+    .vertex-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--label-bg);
+      border: 1px solid var(--label-border);
+      color: var(--label-text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      will-change: transform, left, top;
+    }
+
+    .vertex-label.accent {
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .shape-btn, .mode-btn, .cam-btn {
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .shape-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-align: left;
+      line-height: 1.25;
+    }
+
+    .shape-btn:hover, .mode-btn:hover, .cam-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .shape-btn.active, .mode-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mode-btn {
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1px solid var(--panel-border);
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .cam-btn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    input[type="range"].amber-range {
+      accent-color: #f59e0b;
+    }
+
+    #control-panel {
+      max-height: calc(100vh - 84px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    #hint-bar {
+      position: fixed;
+      bottom: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      padding: 4px 14px;
+      white-space: nowrap;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+    }
+
+    #toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: all 0.25s ease;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+      #control-panel {
+        width: calc(100vw - 24px) !important;
+        max-height: 56vh;
+      }
+      #hint-bar { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Vùng hiển thị 3D WebGL -->
+  <div id="canvas-container"></div>
+
+  <!-- Lớp nhãn đỉnh 3D phủ trên canvas -->
+  <div id="labels-layer"></div>
+
+  <!-- Thông báo lỗi dự phòng nếu trình duyệt không hỗ trợ WebGL hoặc chặn CDN -->
+  <div id="error-box" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4">
+    <div class="max-w-md w-full rounded-2xl border border-red-500/40 bg-slate-900 p-6 text-slate-100 shadow-2xl">
+      <h2 class="text-lg font-bold text-red-400 mb-2">Không thể khởi tạo mô hình 3D</h2>
+      <p id="error-msg" class="text-sm text-slate-300 leading-relaxed mb-4"></p>
+      <button type="button" onclick="location.reload()" class="rounded-lg bg-sky-600 hover:bg-sky-500 px-4 py-2 text-sm font-semibold text-white cursor-pointer">
+        Tải lại trang
+      </button>
+    </div>
+  </div>
+
+  <!-- Thông báo nhanh (Toast) -->
+  <div id="toast" class="rounded-full bg-emerald-600 text-white px-4 py-1.5 text-xs font-semibold shadow-lg">
+    Đã sao chép đường link bài học!
+  </div>
+
+  <!-- Nút mở bảng điều khiển & Chuyển giao diện Sáng/Tối ở góc trên trái -->
+  <div class="fixed top-3 left-3 z-20 flex items-center gap-2">
+    <button id="btn-toggle-panel" type="button" class="glass-panel rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer hover:opacity-90" style="color: var(--text-main);">
+      <span>☰</span>
+      <span id="toggle-panel-text">Thu gọn</span>
+    </button>
+    <button id="btn-theme" type="button" class="glass-panel rounded-xl px-3 py-2 text-xs font-bold cursor-pointer hover:opacity-90" style="color: var(--text-main);" title="Đổi giao diện Sáng / Tối">
+      ☀️ Sáng
+    </button>
+  </div>
+
+  <!-- Nhãn tên đa giác thiết diện ở góc trên phải -->
+  <div id="section-badge" class="hidden glass-panel fixed top-3 right-3 z-20 rounded-xl px-3.5 py-2 text-xs font-bold" style="border-color: rgba(245,158,11,0.5); color: var(--amber);">
+    Thiết diện: <span id="sec-poly-name">—</span>
+  </div>
+
+  <!-- Bảng điều khiển chính -->
+  <aside id="control-panel" class="glass-panel fixed top-14 left-3 z-20 w-72 rounded-2xl p-3.5 flex flex-col gap-3.5">
+    <!-- 1. Chọn khối hình -->
+    <div>
+      <div class="text-[11px] font-bold uppercase tracking-wider mb-2" style="color: var(--text-muted);">1. Chọn khối hình không gian</div>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button class="shape-btn active" data-shape="chop_tu_giac_deu" type="button">Chóp tứ giác đều S.ABCD</button>
+        <button class="shape-btn" data-shape="chop_tam_giac_deu" type="button">Chóp tam giác đều S.ABC</button>
+        <button class="shape-btn" data-shape="chop_sa_vuong" type="button">Chóp SA ⊥ đáy (S.ABCD)</button>
+        <button class="shape-btn" data-shape="lang_tru_tam_giac" type="button">Lăng trụ đứng tam giác ABC.A'B'C'</button>
+        <button class="shape-btn" data-shape="hinh_hop" type="button">Hình hộp chữ nhật / Lập phương</button>
+      </div>
+    </div>
+
+    <!-- 2. Kích thước & Chế độ kéo điểm -->
+    <div class="border-t pt-3" style="border-color: var(--panel-border);">
+      <div class="text-[11px] font-bold uppercase tracking-wider mb-2" style="color: var(--text-muted);">2. Kích thước & Kéo đỉnh</div>
+      <div class="flex flex-col gap-2.5">
+        <div>
+          <div class="text-[11px] font-semibold mb-1" style="color: var(--text-muted);">Chế độ kéo thả đỉnh hình:</div>
+          <div class="grid grid-cols-3 gap-1">
+            <button class="mode-btn active" data-dragmode="free" type="button">Tự do (Cam)</button>
+            <button class="mode-btn" data-dragmode="y" type="button">Trục đứng Y</button>
+            <button class="mode-btn" data-dragmode="xz" type="button">Mặt đáy XZ</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span>Chiều cao h</span>
+            <span id="val-h" class="font-bold tabular-nums" style="color: var(--accent);">3.6</span>
+          </div>
+          <input id="slider-h" type="range" min="1.2" max="6.0" step="0.1" value="3.6" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span>Cạnh đáy a</span>
+            <span id="val-a" class="font-bold tabular-nums" style="color: var(--accent);">3.4</span>
+          </div>
+          <input id="slider-a" type="range" min="1.4" max="5.6" step="0.1" value="3.4" />
+        </div>
+        <div id="row-b" class="hidden">
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span>Cạnh đáy b</span>
+            <span id="val-b" class="font-bold tabular-nums" style="color: var(--accent);">2.8</span>
+          </div>
+          <input id="slider-b" type="range" min="1.4" max="5.6" step="0.1" value="2.8" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Mặt phẳng cắt (MNP) & Thiết diện -->
+    <div class="rounded-xl p-3 border" style="border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.06);">
+      <label class="flex items-center justify-between text-xs font-bold cursor-pointer" style="color: var(--amber);">
+        <span class="flex items-center gap-2">
+          <input id="tog-sec" type="checkbox" class="w-4 h-4 accent-amber-500 cursor-pointer" checked />
+          <span>3. Mặt phẳng cắt (MNP)</span>
+        </span>
+        <button id="btn-reset-mnp" type="button" class="rounded px-1.5 py-0.5 text-[10.5px] border cursor-pointer hover:opacity-80" style="border-color: rgba(245,158,11,0.5);">Đặt lại MNP</button>
+      </label>
+
+      <div id="sec-controls" class="mt-2.5 flex flex-col gap-2">
+        <div class="text-[11px]" style="color: var(--text-muted);">Kéo trực tiếp 3 điểm cam M, N, P trên cạnh hoặc dùng thanh trượt:</div>
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-0.5">
+            <span>Vị trí điểm M (tM)</span>
+            <span id="val-tm" class="font-bold tabular-nums" style="color: var(--amber);">0.50</span>
+          </div>
+          <input id="slider-tm" class="amber-range" type="range" min="0.05" max="0.95" step="0.01" value="0.50" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-0.5">
+            <span>Vị trí điểm N (tN)</span>
+            <span id="val-tn" class="font-bold tabular-nums" style="color: var(--amber);">0.35</span>
+          </div>
+          <input id="slider-tn" class="amber-range" type="range" min="0.05" max="0.95" step="0.01" value="0.35" />
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-0.5">
+            <span>Vị trí điểm P (tP)</span>
+            <span id="val-tp" class="font-bold tabular-nums" style="color: var(--amber);">0.65</span>
+          </div>
+          <input id="slider-tp" class="amber-range" type="range" min="0.05" max="0.95" step="0.01" value="0.65" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Hiển thị & Chia sẻ -->
+    <div class="border-t pt-3 flex flex-col gap-2" style="border-color: var(--panel-border);">
+      <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input id="tog-labels" type="checkbox" class="accent-sky-500" checked /> Nhãn đỉnh
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input id="tog-grid" type="checkbox" class="accent-sky-500" checked /> Lưới đáy
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input id="tog-alt" type="checkbox" class="accent-sky-500" checked /> Đường cao
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-reset-all" type="button" class="rounded-lg py-2 px-2 text-xs font-semibold border cursor-pointer hover:opacity-90" style="border-color: var(--panel-border); background: var(--btn-bg); color: var(--text-main);">
+          ↺ Đặt lại hình
+        </button>
+        <button id="btn-copy-link" type="button" class="rounded-lg py-2 px-2 text-xs font-semibold text-white cursor-pointer hover:opacity-90" style="background: var(--accent);">
+          🔗 Sao chép link bài này
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dòng hướng dẫn ngắn gọn góc dưới -->
+  <div id="hint-bar">Kéo vùng trống để xoay • Cuộn để zoom • Kéo đỉnh trắng/vàng để đổi hình • Kéo điểm cam M, N, P để đổi thiết diện</div>
+
+  <!-- Thanh góc nhìn nhanh phía dưới -->
+  <nav class="glass-panel fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 rounded-xl p-1.5 max-w-[calc(100vw-24px)] overflow-x-auto">
+    <button class="cam-btn" data-cam="iso" type="button">Phối cảnh</button>
+    <button class="cam-btn" data-cam="top" type="button">Từ trên</button>
+    <button class="cam-btn" data-cam="front" type="button">Chính diện</button>
+  </nav>
+
+  <script>
+    (function () {
+      const errorBox = document.getElementById('error-box');
+      const errorMsg = document.getElementById('error-msg');
+
+      function showFatalError(message) {
+        errorMsg.textContent = message;
+        errorBox.classList.remove('hidden');
+      }
+
+      try {
+        if (typeof THREE === 'undefined') {
+          throw new Error('Không tải được thư viện Three.js r128 từ CDN. Vui lòng kiểm tra kết nối mạng và tải lại trang.');
+        }
+
+        // === DOM Elements ===
+        const container = document.getElementById('canvas-container');
+        const labelsLayer = document.getElementById('labels-layer');
+        const controlPanel = document.getElementById('control-panel');
+        const btnTogglePanel = document.getElementById('btn-toggle-panel');
+        const togglePanelText = document.getElementById('toggle-panel-text');
+        const btnTheme = document.getElementById('btn-theme');
+        const sectionBadge = document.getElementById('section-badge');
+        const secPolyName = document.getElementById('sec-poly-name');
+        const secControls = document.getElementById('sec-controls');
+        const toast = document.getElementById('toast');
+
+        const shapeButtons = document.querySelectorAll('.shape-btn');
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        const camButtons = document.querySelectorAll('.cam-btn');
+
+        const sliderH = document.getElementById('slider-h');
+        const sliderA = document.getElementById('slider-a');
+        const sliderB = document.getElementById('slider-b');
+        const rowB = document.getElementById('row-b');
+        const valH = document.getElementById('val-h');
+        const valA = document.getElementById('val-a');
+        const valB = document.getElementById('val-b');
+
+        const togSec = document.getElementById('tog-sec');
+        const sliderTm = document.getElementById('slider-tm');
+        const sliderTn = document.getElementById('slider-tn');
+        const sliderTp = document.getElementById('slider-tp');
+        const valTm = document.getElementById('val-tm');
+        const valTn = document.getElementById('val-tn');
+        const valTp = document.getElementById('val-tp');
+        const btnResetMnp = document.getElementById('btn-reset-mnp');
+
+        const togLabels = document.getElementById('tog-labels');
+        const togGrid = document.getElementById('tog-grid');
+        const togAlt = document.getElementById('tog-alt');
+        const btnResetAll = document.getElementById('btn-reset-all');
+        const btnCopyLink = document.getElementById('btn-copy-link');
+
+        // === Trạng thái ứng dụng ===
+        const state = {
+          shape: 'chop_tu_giac_deu',
+          h: 3.6,
+          a: 3.4,
+          b: 2.8,
+          dragMode: 'free', // 'free' | 'y' | 'xz'
+          secEnabled: true,
+          labels: true,
+          grid: true,
+          altitude: true,
+          theme: 'dark'
+        };
+
+        // Đọc tham số từ URL query string nếu có
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('shape')) state.shape = params.get('shape');
+        if (params.has('h')) state.h = Math.max(1.2, Math.min(6.0, parseFloat(params.get('h')) || 3.6));
+        if (params.has('a')) state.a = Math.max(1.4, Math.min(5.6, parseFloat(params.get('a')) || 3.4));
+        if (params.has('b')) state.b = Math.max(1.4, Math.min(5.6, parseFloat(params.get('b')) || 2.8));
+        if (params.has('sec')) state.secEnabled = params.get('sec') === '1';
+        if (params.has('theme') && (params.get('theme') === 'light' || params.get('theme') === 'dark')) {
+          state.theme = params.get('theme');
+        }
+
+        // === Khởi tạo Three.js Scene / Camera / Renderer ===
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        // Ánh sáng
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(7, 12, 8);
+        scene.add(dirLight);
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+        fillLight.position.set(-6, -4, -6);
+        scene.add(fillLight);
+
+        // Lưới đáy
+        let gridHelper = null;
+        function rebuildGrid() {
+          if (gridHelper) {
+            scene.remove(gridHelper);
+            if (gridHelper.geometry) gridHelper.geometry.dispose();
+            if (gridHelper.material) gridHelper.material.dispose();
+          }
+          const isDark = state.theme === 'dark';
+          gridHelper = new THREE.GridHelper(12, 12, isDark ? 0x334155 : 0x94a3b8, isDark ? 0x1e293b : 0xcbd5e1);
+          gridHelper.visible = state.grid;
+          scene.add(gridHelper);
+          scene.background = new THREE.Color(isDark ? 0x0b1120 : 0xf1f5f9);
+        }
+
+        const solidGroup = new THREE.Group();
+        scene.add(solidGroup);
+
+        // Điều khiển camera 360° & zoom thuần JS
+        const camCtrl = {
+          theta: 0.72,
+          phi: 1.04,
+          radius: 10.6,
+          target: new THREE.Vector3(0, 1.5, 0),
+          isDragging: false,
+          lastX: 0,
+          lastY: 0,
+          pinchDist: 0
+        };
+
+        function updateCamera() {
+          camCtrl.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camCtrl.phi));
+          camCtrl.radius = Math.max(3.5, Math.min(24, camCtrl.radius));
+          const sinPhi = Math.sin(camCtrl.phi);
+          camera.position.set(
+            camCtrl.target.x + camCtrl.radius * sinPhi * Math.sin(camCtrl.theta),
+            camCtrl.target.y + camCtrl.radius * Math.cos(camCtrl.phi),
+            camCtrl.target.z + camCtrl.radius * sinPhi * Math.cos(camCtrl.theta)
+          );
+          camera.lookAt(camCtrl.target);
+        }
+
+        function setCameraPreset(mode) {
+          camCtrl.target.set(0, state.h * 0.42, 0);
+          if (mode === 'top') {
+            camCtrl.theta = 0;
+            camCtrl.phi = 0.08;
+            camCtrl.radius = 11.4;
+          } else if (mode === 'front') {
+            camCtrl.theta = 0;
+            camCtrl.phi = Math.PI / 2 - 0.04;
+            camCtrl.radius = 10.0;
+          } else {
+            camCtrl.theta = 0.72;
+            camCtrl.phi = 1.04;
+            camCtrl.radius = 10.6;
+          }
+          updateCamera();
+        }
+
+        // === Dữ liệu hình học & kéo thả Raycaster ===
+        let customVerts = null; // Lưu tọa độ khi kéo đỉnh trực tiếp
+        let currentVerts = [];
+        let currentFaces = [];
+        let currentEdges = [];
+        let mnpDefs = []; // [{ edgeIndex, t }] cho 3 điểm M, N, P
+        let draggableHandles = [];
+        let hoveredHandle = null;
+        let draggingHandle = null;
+        let labelEntries = []; // [{ el, pos }]
+
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+        const dragPlane = new THREE.Plane();
+        const dragOffset = new THREE.Vector3();
+        const dragIntersect = new THREE.Vector3();
+
+        function clearGroup(group) {
+          while (group.children.length > 0) {
+            const obj = group.children[0];
+            group.remove(obj);
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+              if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+              else obj.material.dispose();
+            }
+          }
+        }
+
+        function getUniqueEdges(faces) {
+          const map = new Map();
+          const edges = [];
+          for (let f = 0; f < faces.length; f++) {
+            const face = faces[f];
+            for (let i = 0; i < face.length; i++) {
+              const u = face[i];
+              const v = face[(i + 1) % face.length];
+              const key = u < v ? (u + '_' + v) : (v + '_' + u);
+              if (!map.has(key)) {
+                map.set(key, true);
+                edges.push([u, v]);
+              }
+            }
+          }
+          return edges;
+        }
+
+        function defaultMNPEdgesForShape(shape, edges) {
+          const n = edges.length;
+          if (n < 3) return [{ edgeIndex: 0, t: 0.5 }, { edgeIndex: 0, t: 0.5 }, { edgeIndex: 0, t: 0.5 }];
+          let e0 = 0, e1 = 1, e2 = 2;
+          if (shape === 'chop_tu_giac_deu' || shape === 'chop_sa_vuong') {
+            e0 = Math.min(4, n - 1); e1 = Math.min(5, n - 1); e2 = Math.min(6, n - 1);
+          } else if (shape === 'chop_tam_giac_deu') {
+            e0 = Math.min(3, n - 1); e1 = Math.min(4, n - 1); e2 = Math.min(5, n - 1);
+          } else if (shape === 'lang_tru_tam_giac') {
+            e0 = Math.min(6, n - 1); e1 = Math.min(7, n - 1); e2 = Math.min(8, n - 1);
+          } else if (shape === 'hinh_hop') {
+            e0 = Math.min(8, n - 1); e1 = Math.min(9, n - 1); e2 = Math.min(10, n - 1);
+          }
+          return [
+            { edgeIndex: e0, t: 0.50 },
+            { edgeIndex: e1, t: 0.35 },
+            { edgeIndex: e2, t: 0.65 }
+          ];
+        }
+
+        function syncMNPSliders() {
+          if (mnpDefs.length === 3) {
+            sliderTm.value = mnpDefs[0].t.toFixed(2);
+            sliderTn.value = mnpDefs[1].t.toFixed(2);
+            sliderTp.value = mnpDefs[2].t.toFixed(2);
+            valTm.textContent = mnpDefs[0].t.toFixed(2);
+            valTn.textContent = mnpDefs[1].t.toFixed(2);
+            valTp.textContent = mnpDefs[2].t.toFixed(2);
+          }
+        }
+
+        function addDashedSegment(p1, p2, color, dashSize, gapSize) {
+          const geom = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+          const mat = new THREE.LineDashedMaterial({
+            color: color,
+            dashSize: dashSize || 0.18,
+            gapSize: gapSize || 0.12
+          });
+          const line = new THREE.Line(geom, mat);
+          line.computeLineDistances();
+          solidGroup.add(line);
+        }
+
+        function createSolidMeshAndEdges(verts, faces, faceColor, edgeColor) {
+          // Tạo các tam giác cho mặt khối
+          const positions = [];
+          for (let f = 0; f < faces.length; f++) {
+            const face = faces[f];
+            for (let i = 1; i < face.length - 1; i++) {
+              const v0 = verts[face[0]];
+              const v1 = verts[face[i]];
+              const v2 = verts[face[i + 1]];
+              positions.push(v0.x, v0.y, v0.z, v1.x, v1.y, v1.z, v2.x, v2.y, v2.z);
+            }
+          }
+          const geom = new THREE.BufferGeometry();
+          geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+          geom.computeVertexNormals();
+
+          const mat = new THREE.MeshStandardMaterial({
+            color: faceColor,
+            transparent: true,
+            opacity: 0.30,
+            side: THREE.DoubleSide,
+            roughness: 0.4,
+            depthWrite: false
+          });
+          solidGroup.add(new THREE.Mesh(geom, mat));
+
+          // Vẽ tất cả các cạnh rõ nét
+          const edges = getUniqueEdges(faces);
+          const edgePositions = [];
+          for (let i = 0; i < edges.length; i++) {
+            const p1 = verts[edges[i][0]];
+            const p2 = verts[edges[i][1]];
+            edgePositions.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+          const eGeom = new THREE.BufferGeometry();
+          eGeom.setAttribute('position', new THREE.Float32BufferAttribute(edgePositions, 3));
+          const eMat = new THREE.LineBasicMaterial({ color: edgeColor });
+          solidGroup.add(new THREE.LineSegments(eGeom, eMat));
+          return edges;
+        }
+
+        function addHandle(pos, color, radius, userData) {
+          const geom = new THREE.SphereGeometry(radius, 18, 18);
+          const mat = new THREE.MeshStandardMaterial({
+            color: color,
+            emissive: color,
+            emissiveIntensity: userData.type === 'mnp' ? 0.55 : 0.25,
+            roughness: 0.25
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.position.copy(pos);
+          mesh.userData = userData;
+          solidGroup.add(mesh);
+          draggableHandles.push(mesh);
+          return mesh;
+        }
+
+        function getPolygonName(n) {
+          const names = {
+            3: 'Tam giác (3 cạnh)',
+            4: 'Tứ giác (4 cạnh)',
+            5: 'Ngũ giác (5 cạnh)',
+            6: 'Lục giác (6 cạnh)',
+            7: 'Thất giác (7 cạnh)',
+            8: 'Bát giác (8 cạnh)'
+          };
+          return names[n] || ('Đa giác ' + n + ' cạnh');
+        }
+
+        // Tính giao điểm mặt phẳng (point, normal) với mọi cạnh của khối hình
+        function computeCrossSectionPolygon(verts, edges, planePoint, planeNormal) {
+          const pts = [];
+          const EPS = 1e-5;
+          for (let i = 0; i < edges.length; i++) {
+            const p1 = verts[edges[i][0]];
+            const p2 = verts[edges[i][1]];
+            const d1 = new THREE.Vector3().subVectors(p1, planePoint).dot(planeNormal);
+            const d2 = new THREE.Vector3().subVectors(p2, planePoint).dot(planeNormal);
+
+            if (Math.abs(d1) < EPS) {
+              pts.push(p1.clone());
+            } else if (Math.abs(d2) < EPS) {
+              pts.push(p2.clone());
+            } else if (d1 * d2 < 0) {
+              const t = d1 / (d1 - d2);
+              pts.push(new THREE.Vector3().lerpVectors(p1, p2, t));
+            }
+          }
+
+          // Loại bỏ các điểm trùng nhau
+          const unique = [];
+          for (let i = 0; i < pts.length; i++) {
+            let exists = false;
+            for (let j = 0; j < unique.length; j++) {
+              if (pts[i].distanceTo(unique[j]) < 1e-3) {
+                exists = true;
+                break;
+              }
+            }
+            if (!exists) unique.push(pts[i]);
+          }
+          if (unique.length < 3) return [];
+
+          // Tính tâm và sắp xếp theo góc quanh tâm trên mặt phẳng cắt
+          const center = new THREE.Vector3();
+          unique.forEach(p => center.add(p));
+          center.divideScalar(unique.length);
+
+          const uAxis = new THREE.Vector3().subVectors(unique[0], center);
+          if (uAxis.lengthSq() < 1e-8) return [];
+          uAxis.normalize();
+          const vAxis = new THREE.Vector3().crossVectors(planeNormal, uAxis).normalize();
+
+          unique.sort((a, b) => {
+            const da = new THREE.Vector3().subVectors(a, center);
+            const db = new THREE.Vector3().subVectors(b, center);
+            return Math.atan2(da.dot(vAxis), da.dot(uAxis)) - Math.atan2(db.dot(vAxis), db.dot(uAxis));
+          });
+          return unique;
+        }
+
+        function rebuildLabels(defs) {
+          labelsLayer.innerHTML = '';
+          labelEntries = [];
+          for (let i = 0; i < defs.length; i++) {
+            const el = document.createElement('div');
+            el.className = 'vertex-label' + (defs[i].accent ? ' accent' : '');
+            el.textContent = defs[i].name;
+            labelsLayer.appendChild(el);
+            labelEntries.push({ el: el, pos: defs[i].pos });
+          }
+          labelsLayer.style.display = state.labels ? 'block' : 'none';
+          updateLabelPositions();
+        }
+
+        function updateLabelPositions() {
+          if (!state.labels) return;
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const temp = new THREE.Vector3();
+          for (let i = 0; i < labelEntries.length; i++) {
+            temp.copy(labelEntries[i].pos).project(camera);
+            if (temp.z > 1) {
+              labelEntries[i].el.style.display = 'none';
+            } else {
+              labelEntries[i].el.style.display = 'block';
+              labelEntries[i].el.style.left = ((temp.x * 0.5 + 0.5) * w) + 'px';
+              labelEntries[i].el.style.top = ((-temp.y * 0.5 + 0.5) * h) + 'px';
+            }
+          }
+        }
+
+        // === Hàm dựng toàn bộ khối hình và thiết diện ===
+        function rebuildScene() {
+          clearGroup(solidGroup);
+          draggableHandles = [];
+          hoveredHandle = null;
+
+          const isDark = state.theme === 'dark';
+          const faceColor = isDark ? 0x38bdf8 : 0x0284c7;
+          const edgeColor = isDark ? 0xf8fafc : 0x0f172a;
+          const topColor = isDark ? 0xfbbf24 : 0xd97706;
+          const baseColor = isDark ? 0x38bdf8 : 0x0284c7;
+
+          const h = state.h, a = state.a, b = state.b;
+          let verts = [], faces = [], names = [], labelDefs = [];
+
+          if (state.shape === 'chop_tu_giac_deu') {
+            const d = a / 2;
+            const defaults = [
+              new THREE.Vector3(-d, 0, d), new THREE.Vector3(d, 0, d),
+              new THREE.Vector3(d, 0, -d), new THREE.Vector3(-d, 0, -d),
+              new THREE.Vector3(0, h, 0)
+            ];
+            verts = (customVerts && customVerts.length === 5) ? customVerts.map(v => v.clone()) : defaults;
+            names = ['A', 'B', 'C', 'D', 'S'];
+            faces = [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]];
+            if (state.altitude) {
+              const O = new THREE.Vector3().add(verts[0]).add(verts[1]).add(verts[2]).add(verts[3]).multiplyScalar(0.25);
+              addDashedSegment(verts[4], O, topColor);
+              addDashedSegment(verts[0], verts[2], 0x94a3b8, 0.14, 0.12);
+              addDashedSegment(verts[1], verts[3], 0x94a3b8, 0.14, 0.12);
+              labelDefs.push({ name: 'O', pos: O.clone().add(new THREE.Vector3(0.18, -0.05, 0.18)), accent: true });
+            }
+          } else if (state.shape === 'chop_tam_giac_deu') {
+            const R = a / Math.sqrt(3);
+            const defaults = [
+              new THREE.Vector3(R * Math.cos(Math.PI / 2), 0, -R * Math.sin(Math.PI / 2)),
+              new THREE.Vector3(R * Math.cos(Math.PI / 2 + 2 * Math.PI / 3), 0, -R * Math.sin(Math.PI / 2 + 2 * Math.PI / 3)),
+              new THREE.Vector3(R * Math.cos(Math.PI / 2 + 4 * Math.PI / 3), 0, -R * Math.sin(Math.PI / 2 + 4 * Math.PI / 3)),
+              new THREE.Vector3(0, h, 0)
+            ];
+            verts = (customVerts && customVerts.length === 4) ? customVerts.map(v => v.clone()) : defaults;
+            names = ['A', 'B', 'C', 'S'];
+            faces = [[0, 1, 2], [0, 1, 3], [1, 2, 3], [2, 0, 3]];
+            if (state.altitude) {
+              const H = new THREE.Vector3(verts[3].x, (verts[0].y + verts[1].y + verts[2].y) / 3, verts[3].z);
+              addDashedSegment(verts[3], H, topColor);
+              labelDefs.push({ name: 'H', pos: H.clone().add(new THREE.Vector3(0.18, -0.05, 0.18)), accent: true });
+            }
+          } else if (state.shape === 'chop_sa_vuong') {
+            const dx = a / 2, dz = b / 2;
+            const defaults = [
+              new THREE.Vector3(-dx, 0, -dz), new THREE.Vector3(dx, 0, -dz),
+              new THREE.Vector3(dx, 0, dz), new THREE.Vector3(-dx, 0, dz),
+              new THREE.Vector3(-dx, h, -dz)
+            ];
+            verts = (customVerts && customVerts.length === 5) ? customVerts.map(v => v.clone()) : defaults;
+            names = ['A', 'B', 'C', 'D', 'S'];
+            faces = [[0, 1, 2, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]];
+            if (state.altitude) {
+              addDashedSegment(verts[4], verts[0], topColor, 0.22, 0.1);
+              addDashedSegment(verts[0], verts[2], 0x94a3b8, 0.14, 0.12);
+            }
+          } else if (state.shape === 'lang_tru_tam_giac') {
+            const R = a / Math.sqrt(3);
+            const A = new THREE.Vector3(R * Math.cos(Math.PI / 2), 0, -R * Math.sin(Math.PI / 2));
+            const B = new THREE.Vector3(R * Math.cos(Math.PI / 2 + 2 * Math.PI / 3), 0, -R * Math.sin(Math.PI / 2 + 2 * Math.PI / 3));
+            const C = new THREE.Vector3(R * Math.cos(Math.PI / 2 + 4 * Math.PI / 3), 0, -R * Math.sin(Math.PI / 2 + 4 * Math.PI / 3));
+            const defaults = [
+              A, B, C,
+              A.clone().add(new THREE.Vector3(0, h, 0)),
+              B.clone().add(new THREE.Vector3(0, h, 0)),
+              C.clone().add(new THREE.Vector3(0, h, 0))
+            ];
+            verts = (customVerts && customVerts.length === 6) ? customVerts.map(v => v.clone()) : defaults;
+            names = ['A', 'B', 'C', "A'", "B'", "C'"];
+            faces = [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]];
+            if (state.altitude) {
+              const botC = new THREE.Vector3().add(verts[0]).add(verts[1]).add(verts[2]).multiplyScalar(1 / 3);
+              const topC = new THREE.Vector3().add(verts[3]).add(verts[4]).add(verts[5]).multiplyScalar(1 / 3);
+              addDashedSegment(botC, topC, topColor);
+            }
+          } else {
+            // Hình hộp chữ nhật / Lập phương
+            const dx = a / 2, dz = b / 2;
+            const A = new THREE.Vector3(-dx, 0, dz), B = new THREE.Vector3(dx, 0, dz);
+            const C = new THREE.Vector3(dx, 0, -dz), D = new THREE.Vector3(-dx, 0, -dz);
+            const defaults = [
+              A, B, C, D,
+              A.clone().add(new THREE.Vector3(0, h, 0)),
+              B.clone().add(new THREE.Vector3(0, h, 0)),
+              C.clone().add(new THREE.Vector3(0, h, 0)),
+              D.clone().add(new THREE.Vector3(0, h, 0))
+            ];
+            verts = (customVerts && customVerts.length === 8) ? customVerts.map(v => v.clone()) : defaults;
+            names = ['A', 'B', 'C', 'D', "A'", "B'", "C'", "D'"];
+            faces = [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]];
+            if (state.altitude) {
+              addDashedSegment(verts[0], verts[6], topColor, 0.16, 0.12);
+            }
+          }
+
+          currentVerts = verts;
+          currentFaces = faces;
+          currentEdges = createSolidMeshAndEdges(verts, faces, faceColor, edgeColor);
+
+          // Tạo các điểm đỉnh kéo thả được
+          for (let i = 0; i < verts.length; i++) {
+            const isTop = names[i] === 'S' || names[i].includes("'");
+            addHandle(verts[i], isTop ? topColor : baseColor, 0.115, { type: 'vertex', vertexIndex: i });
+            const offset = verts[i].clone().normalize().multiplyScalar(0.28);
+            if (isTop) offset.y += 0.12;
+            labelDefs.push({ name: names[i], pos: verts[i].clone().add(offset), accent: names[i] === 'S' });
+          }
+
+          // Mặt phẳng cắt (MNP) và thiết diện
+          if (state.secEnabled && currentEdges.length >= 3) {
+            if (mnpDefs.length !== 3) {
+              mnpDefs = defaultMNPEdgesForShape(state.shape, currentEdges);
+              syncMNPSliders();
+            }
+
+            const mnpPts = mnpDefs.map(d => {
+              const e = currentEdges[Math.min(d.edgeIndex, currentEdges.length - 1)];
+              return new THREE.Vector3().lerpVectors(verts[e[0]], verts[e[1]], d.t);
+            });
+
+            const mnpNames = ['M', 'N', 'P'];
+            for (let i = 0; i < 3; i++) {
+              addHandle(mnpPts[i], 0xf97316, 0.145, { type: 'mnp', mnpIndex: i });
+              labelDefs.push({ name: mnpNames[i], pos: mnpPts[i].clone().add(new THREE.Vector3(0, 0.28, 0)), accent: true });
+            }
+
+            const v1 = new THREE.Vector3().subVectors(mnpPts[1], mnpPts[0]);
+            const v2 = new THREE.Vector3().subVectors(mnpPts[2], mnpPts[0]);
+            const normal = new THREE.Vector3().crossVectors(v1, v2);
+
+            if (normal.lengthSq() > 1e-5) {
+              normal.normalize();
+              const planePoint = mnpPts[0].clone();
+
+              // Vẽ mặt phẳng cắt bán trong suốt
+              const pSize = Math.max(a, b, h) * 2.2 + 1.5;
+              const pGeom = new THREE.PlaneGeometry(pSize, pSize);
+              const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+              const pMat = new THREE.MeshBasicMaterial({
+                color: 0x06b6d4,
+                transparent: true,
+                opacity: isDark ? 0.12 : 0.14,
+                side: THREE.DoubleSide,
+                depthWrite: false
+              });
+              const cutPlane = new THREE.Mesh(pGeom, pMat);
+              cutPlane.position.copy(planePoint);
+              cutPlane.quaternion.copy(quat);
+              solidGroup.add(cutPlane);
+
+              // Tính và vẽ đa giác thiết diện
+              const polyPts = computeCrossSectionPolygon(verts, currentEdges, planePoint, normal);
+              if (polyPts.length >= 3) {
+                const triPos = [];
+                for (let i = 1; i < polyPts.length - 1; i++) {
+                  triPos.push(
+                    polyPts[0].x, polyPts[0].y, polyPts[0].z,
+                    polyPts[i].x, polyPts[i].y, polyPts[i].z,
+                    polyPts[i + 1].x, polyPts[i + 1].y, polyPts[i + 1].z
+                  );
+                }
+                const secGeom = new THREE.BufferGeometry();
+                secGeom.setAttribute('position', new THREE.Float32BufferAttribute(triPos, 3));
+                const secMat = new THREE.MeshBasicMaterial({
+                  color: 0xf97316,
+                  transparent: true,
+                  opacity: 0.42,
+                  side: THREE.DoubleSide,
+                  depthWrite: false
+                });
+                solidGroup.add(new THREE.Mesh(secGeom, secMat));
+
+                // Viền đậm thiết diện
+                const loopPts = polyPts.concat([polyPts[0]]);
+                const lineGeom = new THREE.BufferGeometry().setFromPoints(loopPts);
+                const lineMat = new THREE.LineBasicMaterial({ color: 0xf59e0b });
+                solidGroup.add(new THREE.Line(lineGeom, lineMat));
+
+                secPolyName.textContent = getPolygonName(polyPts.length);
+                sectionBadge.classList.remove('hidden');
+              } else {
+                secPolyName.textContent = 'Không tạo đa giác';
+                sectionBadge.classList.remove('hidden');
+              }
+            } else {
+              secPolyName.textContent = '3 điểm gần thẳng hàng';
+              sectionBadge.classList.remove('hidden');
+            }
+          } else {
+            sectionBadge.classList.add('hidden');
+          }
+
+          rebuildLabels(labelDefs);
+          gridHelper.visible = state.grid;
+        }
+
+        // === Raycaster: Tìm cạnh gần nhất khi kéo M, N, P ===
+        function setPointerNDC(e) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function findNearestEdgePoint(worldPt) {
+          let bestEdge = 0, bestT = 0.5, bestDist = Infinity;
+          for (let i = 0; i < currentEdges.length; i++) {
+            const p1 = currentVerts[currentEdges[i][0]];
+            const p2 = currentVerts[currentEdges[i][1]];
+            const seg = new THREE.Vector3().subVectors(p2, p1);
+            const lenSq = seg.lengthSq();
+            if (lenSq < 1e-6) continue;
+            const t = Math.max(0.05, Math.min(0.95, new THREE.Vector3().subVectors(worldPt, p1).dot(seg) / lenSq));
+            const proj = p1.clone().addScaledVector(seg, t);
+            const d = proj.distanceTo(worldPt);
+            if (d < bestDist) {
+              bestDist = d;
+              bestEdge = i;
+              bestT = t;
+            }
+          }
+          return { edgeIndex: bestEdge, t: bestT };
+        }
+
+        // === Sự kiện chuột & cảm ứng trên Canvas ===
+        container.addEventListener('pointerdown', (e) => {
+          setPointerNDC(e);
+          raycaster.setFromCamera(pointerNDC, camera);
+          const hits = raycaster.intersectObjects(draggableHandles, false);
+          if (hits.length > 0) {
+            draggingHandle = hits[0].object;
+            container.style.cursor = 'grabbing';
+            const hitWorld = new THREE.Vector3();
+            draggingHandle.getWorldPosition(hitWorld);
+
+            if (draggingHandle.userData.type === 'mnp') {
+              const camDir = new THREE.Vector3();
+              camera.getWorldDirection(camDir);
+              dragPlane.setFromNormalAndCoplanarPoint(camDir, hitWorld);
+            } else {
+              if (!customVerts) customVerts = currentVerts.map(v => v.clone());
+              if (state.dragMode === 'xz') {
+                dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), hitWorld);
+              } else {
+                const camDir = new THREE.Vector3();
+                camera.getWorldDirection(camDir);
+                if (state.dragMode === 'y') camDir.y = 0;
+                if (camDir.lengthSq() < 1e-4) camDir.set(0, 0, 1);
+                camDir.normalize();
+                dragPlane.setFromNormalAndCoplanarPoint(camDir, hitWorld);
+              }
+            }
+            if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+              dragOffset.subVectors(hitWorld, dragIntersect);
+            } else {
+              dragOffset.set(0, 0, 0);
+            }
+            container.setPointerCapture(e.pointerId);
+            return;
+          }
+          camCtrl.isDragging = true;
+          camCtrl.lastX = e.clientX;
+          camCtrl.lastY = e.clientY;
+          container.setPointerCapture(e.pointerId);
+        });
+
+        container.addEventListener('pointermove', (e) => {
+          setPointerNDC(e);
+          raycaster.setFromCamera(pointerNDC, camera);
+
+          if (draggingHandle) {
+            if (raycaster.ray.intersectPlane(dragPlane, dragIntersect)) {
+              const targetWorld = dragIntersect.clone().add(dragOffset);
+              if (draggingHandle.userData.type === 'mnp') {
+                const idx = draggingHandle.userData.mnpIndex;
+                mnpDefs[idx] = findNearestEdgePoint(targetWorld);
+                syncMNPSliders();
+                rebuildScene();
+              } else {
+                const vIdx = draggingHandle.userData.vertexIndex;
+                if (state.dragMode === 'y') {
+                  customVerts[vIdx].y = Math.max(-2.5, Math.min(8.0, targetWorld.y));
+                } else if (state.dragMode === 'xz') {
+                  customVerts[vIdx].x = Math.max(-6.0, Math.min(6.0, targetWorld.x));
+                  customVerts[vIdx].z = Math.max(-6.0, Math.min(6.0, targetWorld.z));
+                } else {
+                  customVerts[vIdx].set(
+                    Math.max(-6.0, Math.min(6.0, targetWorld.x)),
+                    Math.max(-2.5, Math.min(8.0, targetWorld.y)),
+                    Math.max(-6.0, Math.min(6.0, targetWorld.z))
+                  );
+                }
+                const maxY = Math.max.apply(null, customVerts.map(v => v.y));
+                if (maxY >= 1.2 && maxY <= 6.0) {
+                  state.h = maxY;
+                  sliderH.value = maxY.toFixed(1);
+                  valH.textContent = maxY.toFixed(1);
+                }
+                rebuildScene();
+              }
+            }
+            return;
+          }
+
+          if (camCtrl.isDragging) {
+            const dx = e.clientX - camCtrl.lastX;
+            const dy = e.clientY - camCtrl.lastY;
+            camCtrl.lastX = e.clientX;
+            camCtrl.lastY = e.clientY;
+            camCtrl.theta -= dx * 0.008;
+            camCtrl.phi -= dy * 0.008;
+            updateCamera();
+            return;
+          }
+
+          // Hover highlight
+          const hits = raycaster.intersectObjects(draggableHandles, false);
+          if (hits.length > 0) {
+            const obj = hits[0].object;
+            if (hoveredHandle !== obj) {
+              if (hoveredHandle) hoveredHandle.scale.set(1, 1, 1);
+              hoveredHandle = obj;
+              hoveredHandle.scale.set(1.45, 1.45, 1.45);
+            }
+            container.style.cursor = 'grab';
+          } else {
+            if (hoveredHandle) {
+              hoveredHandle.scale.set(1, 1, 1);
+              hoveredHandle = null;
+            }
+            container.style.cursor = 'default';
+          }
+        });
+
+        function stopPointer() {
+          camCtrl.isDragging = false;
+          draggingHandle = null;
+          container.style.cursor = hoveredHandle ? 'grab' : 'default';
+        }
+        container.addEventListener('pointerup', stopPointer);
+        container.addEventListener('pointercancel', stopPointer);
+
+        container.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          camCtrl.radius += e.deltaY * 0.008;
+          updateCamera();
+        }, { passive: false });
+
+        // Hỗ trợ pinch-to-zoom 2 ngón trên điện thoại / máy tính bảng
+        container.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            camCtrl.pinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        container.addEventListener('touchmove', (e) => {
+          if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            if (camCtrl.pinchDist > 0) {
+              camCtrl.radius += (camCtrl.pinchDist - dist) * 0.03;
+              updateCamera();
+            }
+            camCtrl.pinchDist = dist;
+          }
+        }, { passive: true });
+
+        // === Đồng bộ UI ===
+        function syncUI() {
+          document.documentElement.setAttribute('data-theme', state.theme);
+          btnTheme.textContent = state.theme === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+          shapeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.shape === state.shape));
+          modeButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.dragmode === state.dragMode));
+          rowB.classList.toggle('hidden', state.shape !== 'chop_sa_vuong' && state.shape !== 'hinh_hop');
+
+          sliderH.value = state.h.toFixed(1);
+          sliderA.value = state.a.toFixed(1);
+          sliderB.value = state.b.toFixed(1);
+          valH.textContent = state.h.toFixed(1);
+          valA.textContent = state.a.toFixed(1);
+          valB.textContent = state.b.toFixed(1);
+
+          togSec.checked = state.secEnabled;
+          secControls.classList.toggle('hidden', !state.secEnabled);
+          togLabels.checked = state.labels;
+          togGrid.checked = state.grid;
+          togAlt.checked = state.altitude;
+        }
+
+        // === Sự kiện điều khiển ===
+        btnTogglePanel.addEventListener('click', () => {
+          const isHidden = controlPanel.classList.toggle('hidden');
+          togglePanelText.textContent = isHidden ? 'Điều khiển' : 'Thu gọn';
+        });
+
+        btnTheme.addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          syncUI();
+          rebuildGrid();
+          rebuildScene();
+        });
+
+        shapeButtons.forEach(btn => btn.addEventListener('click', () => {
+          state.shape = btn.dataset.shape;
+          customVerts = null;
+          mnpDefs = [];
+          syncUI();
+          rebuildScene();
+        }));
+
+        modeButtons.forEach(btn => btn.addEventListener('click', () => {
+          state.dragMode = btn.dataset.dragmode;
+          syncUI();
+        }));
+
+        camButtons.forEach(btn => btn.addEventListener('click', () => {
+          setCameraPreset(btn.dataset.cam);
+        }));
+
+        sliderH.addEventListener('input', () => {
+          state.h = parseFloat(sliderH.value);
+          customVerts = null;
+          valH.textContent = state.h.toFixed(1);
+          rebuildScene();
+        });
+
+        sliderA.addEventListener('input', () => {
+          state.a = parseFloat(sliderA.value);
+          customVerts = null;
+          valA.textContent = state.a.toFixed(1);
+          rebuildScene();
+        });
+
+        sliderB.addEventListener('input', () => {
+          state.b = parseFloat(sliderB.value);
+          customVerts = null;
+          valB.textContent = state.b.toFixed(1);
+          rebuildScene();
+        });
+
+        togSec.addEventListener('change', () => {
+          state.secEnabled = togSec.checked;
+          secControls.classList.toggle('hidden', !state.secEnabled);
+          rebuildScene();
+        });
+
+        function onMNPSlider(idx, slider, labelEl) {
+          slider.addEventListener('input', () => {
+            if (mnpDefs.length !== 3) mnpDefs = defaultMNPEdgesForShape(state.shape, currentEdges);
+            const t = parseFloat(slider.value);
+            mnpDefs[idx].t = t;
+            labelEl.textContent = t.toFixed(2);
+            rebuildScene();
+          });
+        }
+        onMNPSlider(0, sliderTm, valTm);
+        onMNPSlider(1, sliderTn, valTn);
+        onMNPSlider(2, sliderTp, valTp);
+
+        btnResetMnp.addEventListener('click', () => {
+          mnpDefs = [];
+          rebuildScene();
+        });
+
+        togLabels.addEventListener('change', () => {
+          state.labels = togLabels.checked;
+          labelsLayer.style.display = state.labels ? 'block' : 'none';
+          updateLabelPositions();
+        });
+
+        togGrid.addEventListener('change', () => {
+          state.grid = togGrid.checked;
+          gridHelper.visible = state.grid;
+        });
+
+        togAlt.addEventListener('change', () => {
+          state.altitude = togAlt.checked;
+          rebuildScene();
+        });
+
+        btnResetAll.addEventListener('click', () => {
+          customVerts = null;
+          mnpDefs = [];
+          state.h = 3.6;
+          state.a = 3.4;
+          state.b = 2.8;
+          syncUI();
+          rebuildScene();
+          setCameraPreset('iso');
+        });
+
+        btnCopyLink.addEventListener('click', () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set('shape', state.shape);
+          url.searchParams.set('h', state.h.toFixed(1));
+          url.searchParams.set('a', state.a.toFixed(1));
+          url.searchParams.set('b', state.b.toFixed(1));
+          url.searchParams.set('sec', state.secEnabled ? '1' : '0');
+          url.searchParams.set('theme', state.theme);
+          const linkStr = url.toString();
+
+          const input = document.createElement('textarea');
+          input.value = linkStr;
+          document.body.appendChild(input);
+          input.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(input);
+
+          toast.classList.add('show');
+          setTimeout(() => toast.classList.remove('show'), 2200);
+        });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          updateLabelPositions();
+        });
+
+        // === Khởi chạy lần đầu ===
+        syncUI();
+        rebuildGrid();
+        setCameraPreset('iso');
+        rebuildScene();
+
+        function animate() {
+          requestAnimationFrame(animate);
+          renderer.render(scene, camera);
+          updateLabelPositions();
+        }
+        window.onload = function () {
+          animate();
+        };
+        // Khởi động ngay nếu sự kiện load đã qua
+        if (document.readyState === 'complete') {
+          animate();
+        }
+      } catch (err) {
+        showFatalError(err && err.message ? err.message : String(err));
+      }
+    })();
+  </script>
+</body>
+</html>
