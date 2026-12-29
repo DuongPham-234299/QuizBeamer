@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIGMA Toán THPT | Hệ Thống Tự Học & Ôn Tập Toán</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MathJax 3 Config (ưu tiên hiển thị $...$ và $$...$$ đẹp) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Thanh cuộn tinh gọn */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    /* Hiệu ứng chuyển tab */
+    .tab-pane {
+      display: none;
+      animation: fadeSlide 0.22s ease-out;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Tùy chỉnh thanh trượt tham số đồ thị */
+    input[type="range"].sigma-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+    }
+    .dark input[type="range"].sigma-range {
+      background: #334155;
+    }
+    input[type="range"].sigma-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (STICKY NAVBAR)                -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- Thương hiệu -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white font-extrabold text-xl flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+              Σ
+            </div>
+            <div>
+              <div class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white leading-tight">
+                SIGMA Toán THPT
+              </div>
+              <div class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+                THPT Chuyên Thoại Ngọc Hầu, An Giang
+              </div>
+            </div>
+          </div>
+
+          <!-- Nút chuyển Sáng/Tối trên mobile -->
+          <div class="flex items-center gap-2 md:hidden">
+            <button type="button" id="btn-theme-mobile" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm cursor-pointer" title="Đổi giao diện Sáng / Tối">
+              🌙
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Tab chuyển mượt mà -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0" aria-label="Điều hướng chính">
+          <button type="button" data-tab="portal" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm">
+            1. Cổng học tập
+          </button>
+          <button type="button" data-tab="practice" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            2. Ôn luyện &amp; Đề GitHub
+          </button>
+          <button type="button" data-tab="simulator" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            3. Mô phỏng Cực trị
+          </button>
+        </nav>
+
+        <!-- Huy hiệu lượt truy cập & Đổi theme desktop -->
+        <div class="hidden md:flex items-center gap-2.5">
+          <div class="flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/90 dark:bg-indigo-950/60 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>Lượt truy cập: <strong id="nav-visit-count" class="tabular-nums font-extrabold">...</strong></span>
+          </div>
+          <button type="button" id="btn-theme-desktop" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+            <span id="theme-icon-desktop">🌙</span>
+            <span id="theme-text-desktop">Tối</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Huy hiệu lượt truy cập rút gọn trên mobile -->
+      <div class="flex md:hidden items-center justify-between pb-2.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+        <span class="inline-flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Lượt truy cập: <strong id="nav-visit-count-mobile" class="tabular-nums">...</strong>
+        </span>
+        <span id="visit-mode-badge-mobile" class="text-[10px]"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- NỘI DUNG CHÍNH                                            -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ------------------------------------------------------- -->
+    <!-- TAB 1: CỔNG HỌC TẬP                                     -->
+    <!-- ------------------------------------------------------- -->
+    <section id="tab-portal" class="tab-pane active">
+      <!-- Banner chào mừng -->
+      <div class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-6 sm:p-8 shadow-xl shadow-indigo-900/10 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-100 mb-3">
+            Hệ Thống Tự Học Và Ôn Tập Toán
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight mb-2">
+            Học trực quan, luyện phản xạ nhanh và làm chủ Toán THPT
+          </h1>
+          <p class="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
+            Tổng hợp bài giảng Video, công cụ Hình học không gian 3D, trò chơi tương tác và đề ôn tập trực tuyến dành cho học sinh trường THPT Chuyên Thoại Ngọc Hầu, An Giang.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2.5 shrink-0">
+          <button type="button" id="btn-open-add-card" class="rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 px-4 py-2.5 text-sm font-bold shadow-md transition cursor-pointer flex items-center gap-2">
+            <span>＋</span>
+            <span>Chỉnh sửa / Thêm bài</span>
+          </button>
+          <button type="button" id="btn-jump-practice" class="rounded-xl bg-indigo-500/30 hover:bg-indigo-500/50 border border-white/25 text-white px-4 py-2.5 text-sm font-semibold transition cursor-pointer">
+            Vào ôn luyện ngay →
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh tìm kiếm & Nút lọc -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+        <div class="relative flex-1 max-w-md">
+          <input id="portal-search" type="text" placeholder="Tìm bài học, chương, trò chơi (VD: Vectơ, 3D, Cực trị)..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+        </div>
+        <div id="portal-filters" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-filter="all" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer transition">Tất cả</button>
+          <button type="button" data-filter="10" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition">Lớp 10</button>
+          <button type="button" data-filter="11" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition">Lớp 11</button>
+          <button type="button" data-filter="12" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition">Lớp 12</button>
+          <button type="button" data-filter="game3d" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition">Trò chơi &amp; 3D</button>
+        </div>
+      </div>
+
+      <!-- Lưới thẻ bài học -->
+      <div id="portal-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ------------------------------------------------------- -->
+    <!-- TAB 2: ÔN LUYỆN & ĐỀ GITHUB                             -->
+    <!-- ------------------------------------------------------- -->
+    <section id="tab-practice" class="tab-pane">
+      <!-- Khu vực mở đề từ link GitHub Pages -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Mở đề từ link GitHub Pages của bạn</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Dán đường dẫn file đề HTML trên GitHub Pages để học sinh làm bài trực tiếp ngay tại đây.</p>
+          </div>
+          <span class="inline-flex items-center self-start sm:self-center rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 px-3 py-1 text-[11px] font-semibold">
+            Khung nhúng tương tác
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="github-quiz-url" type="url" placeholder="duong-dan-de.html" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="button" id="btn-open-github-quiz" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2.5 text-sm font-bold shadow-sm transition cursor-pointer whitespace-nowrap">
+            Mở làm bài
+          </button>
+        </div>
+
+        <!-- Khung iframe hiển thị đề bên ngoài -->
+        <div id="github-iframe-wrapper" class="hidden mt-5 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100 dark:bg-slate-950">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+            <span id="github-iframe-label" class="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate max-w-md">Đang mở đề...</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-iframe-fullscreen" class="rounded-lg px-3 py-1 text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-indigo-400 cursor-pointer">
+                ⛶ Mở toàn màn hình
+              </button>
+              <button type="button" id="btn-iframe-close" class="rounded-lg px-3 py-1 text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 hover:bg-rose-100 cursor-pointer">
+                ✕ Đóng khung
+              </button>
+            </div>
+          </div>
+          <iframe id="github-quiz-iframe" src="about:blank" class="w-full h-[640px] border-0 bg-white" allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <!-- Khu vực làm bài trắc nghiệm mẫu ngay tại đây -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Làm bài trắc nghiệm mẫu ngay tại đây</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Toán 10 (KNTT) – Chương Vectơ • Gồm 5 câu đủ 3 dạng: Trắc nghiệm, Đúng/Sai và Trả lời ngắn</p>
+          </div>
+          <div id="quiz-score-badge" class="hidden rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-4 py-2 text-center shrink-0">
+            <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 uppercase">Kết quả đạt được</div>
+            <div id="quiz-score-value" class="text-xl font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">0 / 10 điểm</div>
+          </div>
+        </div>
+
+        <!-- Thông tin học sinh -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80">
+          <div>
+            <label for="stu-name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Họ và tên học sinh <span class="text-rose-500">*</span></label>
+            <input id="stu-name" type="text" placeholder="Nhập họ tên của bạn" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="stu-class" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Lớp <span class="text-rose-500">*</span></label>
+            <input id="stu-class" type="text" placeholder="Ví dụ: 10T1" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Danh sách câu hỏi mẫu -->
+        <form id="sample-quiz-form" class="space-y-5">
+          <!-- Câu 1: Trắc nghiệm -->
+          <div class="quiz-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5" data-q="1">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="rounded-md bg-indigo-100 dark:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 text-[11px] font-bold">Câu 1 • Trắc nghiệm</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium leading-relaxed mb-3">
+              Cho ba điểm phân biệt $A, B, C$. Khẳng định nào sau đây là đúng theo quy tắc ba điểm?
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q1" value="A" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>A.</strong> $\overrightarrow{AB} + \overrightarrow{AC} = \overrightarrow{BC}$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q1" value="B" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>B.</strong> $\overrightarrow{AB} + \overrightarrow{BC} = \overrightarrow{AC}$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q1" value="C" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>C.</strong> $\overrightarrow{AB} - \overrightarrow{BC} = \overrightarrow{AC}$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q1" value="D" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>D.</strong> $\overrightarrow{BA} + \overrightarrow{CA} = \overrightarrow{BC}$</span>
+              </label>
+            </div>
+            <div class="quiz-explain hidden mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"></div>
+          </div>
+
+          <!-- Câu 2: Trắc nghiệm -->
+          <div class="quiz-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5" data-q="2">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="rounded-md bg-indigo-100 dark:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 text-[11px] font-bold">Câu 2 • Trắc nghiệm</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium leading-relaxed mb-3">
+              Trong mặt phẳng tọa độ $Oxy$, cho $\overrightarrow{u} = (2; -3)$ và $\overrightarrow{v} = (1; 5)$. Tọa độ của vectơ $\overrightarrow{w} = 2\overrightarrow{u} - \overrightarrow{v}$ là:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q2" value="A" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>A.</strong> $(3; -11)$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q2" value="B" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>B.</strong> $(3; -1)$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q2" value="C" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>C.</strong> $(5; -11)$</span>
+              </label>
+              <label class="quiz-opt flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 p-3 cursor-pointer hover:border-indigo-400 transition">
+                <input type="radio" name="q2" value="D" class="w-4 h-4 accent-indigo-600" />
+                <span class="text-sm"><strong>D.</strong> $(1; -8)$</span>
+              </label>
+            </div>
+            <div class="quiz-explain hidden mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"></div>
+          </div>
+
+          <!-- Câu 3: Đúng / Sai -->
+          <div class="quiz-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5" data-q="3">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 px-2 py-0.5 text-[11px] font-bold">Câu 3 • Đúng / Sai</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium leading-relaxed mb-3">
+              Cho hình bình hành $ABCD$ có tâm $O$. Các mệnh đề sau đây Đúng hay Sai?
+            </p>
+            <div class="space-y-2.5">
+              <div class="tf-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3" data-key="q3a">
+                <span class="text-sm"><strong>a)</strong> $\overrightarrow{AB} = \overrightarrow{DC}$</span>
+                <div class="flex items-center gap-4 shrink-0 text-sm font-medium">
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3a" value="T" class="w-4 h-4 accent-emerald-600" /> Đúng</label>
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3a" value="F" class="w-4 h-4 accent-rose-600" /> Sai</label>
+                </div>
+              </div>
+              <div class="tf-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3" data-key="q3b">
+                <span class="text-sm"><strong>b)</strong> $\overrightarrow{AB} + \overrightarrow{AD} = \overrightarrow{BD}$</span>
+                <div class="flex items-center gap-4 shrink-0 text-sm font-medium">
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3b" value="T" class="w-4 h-4 accent-emerald-600" /> Đúng</label>
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3b" value="F" class="w-4 h-4 accent-rose-600" /> Sai</label>
+                </div>
+              </div>
+              <div class="tf-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3" data-key="q3c">
+                <span class="text-sm"><strong>c)</strong> $\overrightarrow{OA} + \overrightarrow{OB} + \overrightarrow{OC} + \overrightarrow{OD} = \overrightarrow{0}$</span>
+                <div class="flex items-center gap-4 shrink-0 text-sm font-medium">
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3c" value="T" class="w-4 h-4 accent-emerald-600" /> Đúng</label>
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3c" value="F" class="w-4 h-4 accent-rose-600" /> Sai</label>
+                </div>
+              </div>
+              <div class="tf-row flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-700 p-3" data-key="q3d">
+                <span class="text-sm"><strong>d)</strong> $|\overrightarrow{AB}| = |\overrightarrow{AD}|$ luôn đúng với mọi hình bình hành</span>
+                <div class="flex items-center gap-4 shrink-0 text-sm font-medium">
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3d" value="T" class="w-4 h-4 accent-emerald-600" /> Đúng</label>
+                  <label class="flex items-center gap-1.5 cursor-pointer"><input type="radio" name="q3d" value="F" class="w-4 h-4 accent-rose-600" /> Sai</label>
+                </div>
+              </div>
+            </div>
+            <div class="quiz-explain hidden mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"></div>
+          </div>
+
+          <!-- Câu 4: Trả lời ngắn -->
+          <div class="quiz-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5" data-q="4">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">Câu 4 • Trả lời ngắn</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium leading-relaxed mb-3">
+              Trong mặt phẳng $Oxy$, cho $\overrightarrow{a} = (3; 4)$ và $\overrightarrow{b} = (-1; 2)$. Tính tích vô hướng $\overrightarrow{a} \cdot \overrightarrow{b}$.
+            </p>
+            <input id="q4-input" type="text" placeholder="Nhập kết quả là một số (VD: 5)" class="w-full sm:w-64 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="quiz-explain hidden mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"></div>
+          </div>
+
+          <!-- Câu 5: Trả lời ngắn -->
+          <div class="quiz-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 sm:p-5" data-q="5">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">Câu 5 • Trả lời ngắn</span>
+            </div>
+            <p class="text-sm sm:text-base font-medium leading-relaxed mb-3">
+              Tính độ dài của vectơ $\overrightarrow{u} = (6; -8)$ trong mặt phẳng tọa độ $Oxy$.
+            </p>
+            <input id="q5-input" type="text" placeholder="Nhập kết quả là một số" class="w-full sm:w-64 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="quiz-explain hidden mt-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 p-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"></div>
+          </div>
+
+          <!-- Nút Nộp bài & Làm lại -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="submit" id="btn-submit-quiz" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 text-sm font-bold shadow-md shadow-indigo-500/20 transition cursor-pointer">
+              Nộp bài &amp; Chấm điểm
+            </button>
+            <button type="button" id="btn-reset-quiz" class="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-5 py-3 text-sm font-semibold transition cursor-pointer">
+              Làm lại
+            </button>
+            <span id="sheet-send-status" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+          </div>
+        </form>
+
+        <!-- Accordion Dành cho giáo viên (Cài đặt URL Google Apps Script) -->
+        <details class="mt-6 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 group">
+          <summary class="px-4 py-3 text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200 cursor-pointer flex items-center justify-between select-none">
+            <span>Dành cho giáo viên: Cấu hình lưu điểm về Google Sheets</span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▾</span>
+          </summary>
+          <div class="px-4 pb-4 pt-1 border-t border-slate-200/80 dark:border-slate-700/80 space-y-2.5">
+            <label for="apps-script-url" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+              URL Google Apps Script (<code>/exec</code>) để tự động gửi kết quả khi học sinh bấm Nộp bài (tùy chọn):
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="apps-script-url" type="url" placeholder="Nhập đường dẫn Web App /exec của bạn" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" id="btn-save-script-url" class="rounded-xl bg-slate-900 dark:bg-indigo-600 text-white px-4 py-2 text-xs font-bold hover:opacity-90 cursor-pointer">
+                Lưu cài đặt
+              </button>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------- -->
+    <!-- TAB 3: MÔ PHỎNG CỰC TRỊ (ĐỒ THỊ ĐỘNG)                   -->
+    <!-- ------------------------------------------------------- -->
+    <section id="tab-simulator" class="tab-pane">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Khu vực Canvas 2D -->
+        <div class="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Đồ thị hàm bậc 3 động</h2>
+              <p id="sim-formula-text" class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5 tabular-nums">y = x³ - 3x</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="two" class="preset-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer">2 cực trị</button>
+              <button type="button" data-preset="none" class="preset-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 cursor-pointer">Không có cực trị</button>
+              <button type="button" data-preset="special" class="preset-btn rounded-lg px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 cursor-pointer">Hàm đặc biệt</button>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[380px] sm:h-[460px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
+            <canvas id="cubic-canvas" class="w-full h-full block"></canvas>
+          </div>
+          <div class="mt-2.5 flex flex-wrap items-center gap-4 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-indigo-600 inline-block"></span> Đồ thị $y = ax^3+bx^2+cx+d$</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Điểm cực đại</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Điểm cực tiểu</span>
+          </div>
+        </div>
+
+        <!-- Bảng thanh trượt & Phân tích đạo hàm -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <!-- Thanh trượt -->
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tham số a, b, c, d</h3>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>Hệ số a</span>
+                <span id="val-a" class="text-indigo-600 dark:text-indigo-400 tabular-nums">1.0</span>
+              </div>
+              <input id="range-a" type="range" min="-3" max="3" step="0.1" value="1" class="sigma-range w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>Hệ số b</span>
+                <span id="val-b" class="text-indigo-600 dark:text-indigo-400 tabular-nums">0.0</span>
+              </div>
+              <input id="range-b" type="range" min="-5" max="5" step="0.1" value="0" class="sigma-range w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>Hệ số c</span>
+                <span id="val-c" class="text-indigo-600 dark:text-indigo-400 tabular-nums">-3.0</span>
+              </div>
+              <input id="range-c" type="range" min="-6" max="6" step="0.1" value="-3" class="sigma-range w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>Hệ số d</span>
+                <span id="val-d" class="text-indigo-600 dark:text-indigo-400 tabular-nums">0.0</span>
+              </div>
+              <input id="range-d" type="range" min="-5" max="5" step="0.1" value="0" class="sigma-range w-full" />
+            </div>
+          </div>
+
+          <!-- Phân tích đạo hàm & cực trị -->
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-3">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Phân tích Đạo hàm &amp; Cực trị</h3>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-xs sm:text-sm space-y-1.5 border border-slate-200/80 dark:border-slate-700">
+              <div><span class="text-slate-500 dark:text-slate-400 font-medium">Đạo hàm:</span> <strong id="sim-deriv" class="tabular-nums text-slate-900 dark:text-white">y' = 3x² - 3</strong></div>
+              <div><span class="text-slate-500 dark:text-slate-400 font-medium">Biệt thức Δ':</span> <strong id="sim-delta" class="tabular-nums text-indigo-600 dark:text-indigo-400">9.00</strong></div>
+              <div><span class="text-slate-500 dark:text-slate-400 font-medium">Số điểm cực trị:</span> <strong id="sim-count" class="text-emerald-600 dark:text-emerald-400">2 điểm cực trị</strong></div>
+            </div>
+            <div id="sim-extrema-list" class="space-y-2 text-xs sm:text-sm"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- CHÂN TRANG (FOOTER)                                       -->
+  <!-- ========================================================= -->
+  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <div>
+        <strong class="text-slate-800 dark:text-slate-200">SIGMA Toán THPT</strong> • Hệ Thống Tự Học Và Ôn Tập Toán — THPT Chuyên Thoại Ngọc Hầu, An Giang.
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <span>Tổng lượt truy cập: <strong id="footer-visit-count" class="text-indigo-600 dark:text-indigo-400 tabular-nums">...</strong> <span id="visit-mode-label" class="ml-1 text-[11px] italic"></span></span>
+        <button type="button" id="btn-footer-teacher" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition">
+          ⚙ Cài đặt nhanh GV
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODAL CHỈNH SỬA / THÊM THẺ BÀI HỌC (GIÁO VIÊN)            -->
+  <!-- ========================================================= -->
+  <div id="card-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900 dark:text-white">Thêm thẻ bài học mới</h3>
+        <button type="button" id="btn-close-card-modal" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl font-bold cursor-pointer">×</button>
+      </div>
+      <form id="add-card-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Tiêu đề bài học <span class="text-rose-500">*</span></label>
+          <input id="card-title" type="text" required placeholder="VD: Bài 6: Phương trình đường thẳng" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold mb-1">Danh mục</label>
+            <select id="card-cat" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="10">Lớp 10</option>
+              <option value="11">Lớp 11</option>
+              <option value="12">Lớp 12</option>
+              <option value="game3d">Trò chơi &amp; 3D</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Nhãn phụ (ngăn cách dấu phẩy)</label>
+            <input id="card-tags" type="text" placeholder="Video YouTube, Ôn luyện" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Mô tả ngắn</label>
+          <textarea id="card-desc" rows="2" placeholder="Tóm tắt nội dung chính..." class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Link GitHub / YouTube (để trống nếu chưa gắn)</label>
+          <input id="card-url" type="url" placeholder="duong-dan-bai-hoc.html" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-950 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
+          <button type="button" id="btn-export-json" class="rounded-xl border border-slate-300 dark:border-slate-600 px-3.5 py-2 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            📥 Xuất JSON
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-cancel-card" class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Hủy</button>
+            <button type="submit" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 text-xs font-bold cursor-pointer">Lưu thẻ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast thông báo tùy chỉnh -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-slate-900 dark:bg-indigo-600 text-white px-5 py-2 text-xs font-bold shadow-xl"></div>
+
+  <!-- ========================================================= -->
+  <!-- BỘ ĐẾM LƯỢT TRUY CẬP FIREBASE FIRESTORE (CÓ FALLBACK)     -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    function updateVisitUI(count, isLocal) {
+      const formatted = Number(count || 1).toLocaleString('vi-VN');
+      const elNav = document.getElementById('nav-visit-count');
+      const elNavM = document.getElementById('nav-visit-count-mobile');
+      const elFoot = document.getElementById('footer-visit-count');
+      const elMode = document.getElementById('visit-mode-label');
+      const elModeM = document.getElementById('visit-mode-badge-mobile');
+      if (elNav) elNav.textContent = formatted;
+      if (elNavM) elNavM.textContent = formatted;
+      if (elFoot) elFoot.textContent = formatted;
+      const modeText = isLocal ? '(Chế độ đếm nội bộ)' : '(Đồng bộ real-time)';
+      if (elMode) elMode.textContent = modeText;
+      if (elModeM) elModeM.textContent = isLocal ? 'Chế độ đếm nội bộ' : 'Online';
+    }
+
+    function runLocalFallback() {
+      try {
+        const key = 'sigma_toan_local_visits_v1';
+        const prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+        const next = prev + 1;
+        localStorage.setItem(key, String(next));
+        updateVisitUI(next, true);
+      } catch (e) {
+        updateVisitUI(1, true);
+      }
+    }
+
+    (async function initVisitCounter() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          runLocalFallback();
+          return;
+        }
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'sigma-toan-thpt';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        if (!auth.currentUser) {
+          runLocalFallback();
+          return;
+        }
+
+        const statsRef = doc(db, 'artifacts', appId, 'public', 'data', 'site_stats', 'visits');
+        await setDoc(statsRef, { visitCount: increment(1) }, { merge: true });
+
+        onSnapshot(
+          statsRef,
+          (snap) => {
+            const data = snap.exists() ? snap.data() : { visitCount: 1 };
+            updateVisitUI(data.visitCount || 1, false);
+          },
+          () => runLocalFallback()
+        );
+      } catch (err) {
+        runLocalFallback();
+      }
+    })();
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- LOGIC CHÍNH CỦA ỨNG DỤNG                                  -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      // === Tiện ích Toast ===
+      const toast = document.getElementById('toast');
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      // === 1. Chuyển đổi Sáng / Tối ===
+      const htmlEl = document.documentElement;
+      const btnThemeD = document.getElementById('btn-theme-desktop');
+      const btnThemeM = document.getElementById('btn-theme-mobile');
+      const themeIconD = document.getElementById('theme-icon-desktop');
+      const themeTextD = document.getElementById('theme-text-desktop');
+
+      function applyTheme(dark) {
+        htmlEl.classList.toggle('dark', dark);
+        if (themeIconD) themeIconD.textContent = dark ? '☀️' : '🌙';
+        if (themeTextD) themeTextD.textContent = dark ? 'Sáng' : 'Tối';
+        if (btnThemeM) btnThemeM.textContent = dark ? '☀️' : '🌙';
+        try { localStorage.setItem('sigma_theme', dark ? 'dark' : 'light'); } catch (e) {}
+        drawCubicGraph();
+      }
+
+      const savedTheme = (function () {
+        try { return localStorage.getItem('sigma_theme'); } catch (e) { return 'light'; }
+      })();
+      if (savedTheme === 'dark') applyTheme(true);
+
+      btnThemeD.addEventListener('click', () => applyTheme(!htmlEl.classList.contains('dark')));
+      btnThemeM.addEventListener('click', () => applyTheme(!htmlEl.classList.contains('dark')));
+
+      // === 2. Điều hướng 3 Tab ===
+      const tabBtns = document.querySelectorAll('.nav-tab-btn');
+      const tabPanes = document.querySelectorAll('.tab-pane');
+
+      function switchTab(tabName) {
+        tabPanes.forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabName));
+        tabBtns.forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-indigo-600 text-white shadow-sm'
+            : 'nav-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition cursor-pointer text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+        });
+        if (tabName === 'simulator') {
+          setTimeout(drawCubicGraph, 40);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('btn-jump-practice').addEventListener('click', () => switchTab('practice'));
+      document.getElementById('btn-footer-teacher').addEventListener('click', () => {
+        switchTab('portal');
+        document.getElementById('card-modal').classList.remove('hidden');
+      });
+
+      // === 3. Tab 1: Dữ liệu thẻ học tập & Modal Thêm bài ===
+      const CARDS_KEY = 'sigma_portal_cards_v1';
+      const defaultCards = [
+        {
+          id: 'hkg3d',
+          title: 'Hình học không gian 3D',
+          category: 'game3d',
+          tags: ['3D Tương tác', 'Thiết diện'],
+          desc: 'Bảng vẽ 3D động cho phép xoay 360°, kéo đỉnh hình chóp, lăng trụ, hình hộp và cắt mặt phẳng (MNP) trực quan.',
+          url: ''
+        },
+        {
+          id: 'ban_td',
+          title: 'Bắn Thiết Diện 3D',
+          category: 'game3d',
+          tags: ['Trò chơi', 'Phòng chờ GV'],
+          desc: 'Game phản xạ nhận diện tam giác, tứ giác, ngũ giác, lục giác từ 3 điểm M, N, P trên cạnh khối đa diện.',
+          url: ''
+        },
+        {
+          id: 'hai_chien',
+          title: 'Hải Chiến Tọa Độ Oxy',
+          category: 'game3d',
+          tags: ['Trò chơi', 'Lớp 10'],
+          desc: 'Vận dụng hệ trục tọa độ Oxy và vectơ để định vị tàu chiến, rèn kỹ năng đọc tọa độ nhanh trên lớp.',
+          url: ''
+        },
+        {
+          id: 'vecto_10',
+          title: 'Bài 1–5 Chương Vectơ (Lớp 10 KNTT)',
+          category: '10',
+          tags: ['Video YouTube', 'Ôn luyện'],
+          desc: 'Khái niệm vectơ, tổng hiệu, tích với số thực, tọa độ vectơ và tích vô hướng kèm bài tập trắc nghiệm mẫu.',
+          url: '',
+          actionTab: 'practice'
+        },
+        {
+          id: 'khao_sat_12',
+          title: 'Khảo sát hàm số & Cực trị (Lớp 12)',
+          category: '12',
+          tags: ['Mô phỏng động', 'Đạo hàm'],
+          desc: 'Quan sát trực quan đồ thị hàm bậc 3, đạo hàm y\', biệt thức Δ\' và vị trí điểm cực đại / cực tiểu.',
+          url: '',
+          actionTab: 'simulator'
+        }
+      ];
+
+      function loadCards() {
+        try {
+          const raw = localStorage.getItem(CARDS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return defaultCards.slice();
+      }
+
+      let cards = loadCards();
+      let activeFilter = 'all';
+      const portalGrid = document.getElementById('portal-grid');
+      const portalSearch = document.getElementById('portal-search');
+
+      function catLabel(cat) {
+        if (cat === '10') return 'Lớp 10';
+        if (cat === '11') return 'Lớp 11';
+        if (cat === '12') return 'Lớp 12';
+        return 'Trò chơi & 3D';
+      }
+
+      function renderCards() {
+        const kw = portalSearch.value.trim().toLowerCase();
+        const filtered = cards.filter(c => {
+          const matchCat = activeFilter === 'all' || c.category === activeFilter;
+          const text = (c.title + ' ' + c.desc + ' ' + (c.tags || []).join(' ')).toLowerCase();
+          return matchCat && (!kw || text.includes(kw));
+        });
+
+        if (filtered.length === 0) {
+          portalGrid.innerHTML = '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-sm text-slate-500">Không tìm thấy bài học phù hợp.</div>';
+          return;
+        }
+
+        portalGrid.innerHTML = filtered.map(c => {
+          const tagsHtml = (c.tags || []).map(t =>
+            '<span class="rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 text-[11px] font-semibold">' + t + '</span>'
+          ).join('');
+          const btnText = c.url ? 'Mở liên kết →' : (c.actionTab === 'practice' ? 'Vào ôn luyện →' : (c.actionTab === 'simulator' ? 'Mở mô phỏng →' : 'Chưa gắn link'));
+          const btnClass = (c.url || c.actionTab)
+            ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-default';
+          return (
+            '<article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-700 transition flex flex-col justify-between gap-4">' +
+              '<div>' +
+                '<div class="flex items-center justify-between gap-2 mb-2.5">' +
+                  '<span class="rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800 px-2.5 py-0.5 text-[11px] font-bold">' + catLabel(c.category) + '</span>' +
+                '</div>' +
+                '<h3 class="text-base font-extrabold text-slate-900 dark:text-white leading-snug mb-1.5">' + c.title + '</h3>' +
+                '<p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-3">' + (c.desc || '') + '</p>' +
+                '<div class="flex flex-wrap gap-1.5">' + tagsHtml + '</div>' +
+              '</div>' +
+              '<button type="button" data-open-id="' + c.id + '" class="w-full rounded-xl py-2.5 text-xs font-bold transition ' + btnClass + '">' + btnText + '</button>' +
+            '</article>'
+          );
+        }).join('');
+
+        portalGrid.querySelectorAll('[data-open-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const card = cards.find(x => x.id === btn.dataset.openId);
+            if (!card) return;
+            if (card.url) {
+              window.open(card.url, '_blank', 'noopener');
+            } else if (card.actionTab) {
+              switchTab(card.actionTab);
+            } else {
+              showToast('Giáo viên có thể gắn link trong mục "Chỉnh sửa / Thêm bài"');
+            }
+          });
+        });
+      }
+
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          document.querySelectorAll('.filter-chip').forEach(b => {
+            const act = b === btn;
+            b.className = act
+              ? 'filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white shadow-sm cursor-pointer transition'
+              : 'filter-chip px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer transition';
+          });
+          renderCards();
+        });
+      });
+
+      portalSearch.addEventListener('input', renderCards);
+
+      // Modal Thêm bài học
+      const cardModal = document.getElementById('card-modal');
+      const addCardForm = document.getElementById('add-card-form');
+      const openCardModal = () => cardModal.classList.remove('hidden');
+      const closeCardModal = () => cardModal.classList.add('hidden');
+
+      document.getElementById('btn-open-add-card').addEventListener('click', openCardModal);
+      document.getElementById('btn-close-card-modal').addEventListener('click', closeCardModal);
+      document.getElementById('btn-cancel-card').addEventListener('click', closeCardModal);
+
+      addCardForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('card-title').value.trim();
+        if (!title) return;
+        const newCard = {
+          id: 'custom_' + Date.now(),
+          title: title,
+          category: document.getElementById('card-cat').value,
+          tags: document.getElementById('card-tags').value.split(',').map(s => s.trim()).filter(Boolean),
+          desc: document.getElementById('card-desc').value.trim(),
+          url: document.getElementById('card-url').value.trim()
+        };
+        cards.unshift(newCard);
+        try { localStorage.setItem(CARDS_KEY, JSON.stringify(cards)); } catch (err) {}
+        addCardForm.reset();
+        closeCardModal();
+        renderCards();
+        showToast('Đã thêm thẻ bài học mới!');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(cards, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cau_hinh_sigma_toan.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất file JSON cấu hình!');
+      });
+
+      renderCards();
+
+      // === 4. Tab 2: Mở đề GitHub Pages & Chấm điểm mẫu ===
+      const githubUrlInput = document.getElementById('github-quiz-url');
+      const iframeWrapper = document.getElementById('github-iframe-wrapper');
+      const iframeEl = document.getElementById('github-quiz-iframe');
+      const iframeLabel = document.getElementById('github-iframe-label');
+
+      document.getElementById('btn-open-github-quiz').addEventListener('click', () => {
+        const url = githubUrlInput.value.trim();
+        if (!url) {
+          showToast('Vui lòng nhập đường dẫn đề HTML trước khi mở!');
+          githubUrlInput.focus();
+          return;
+        }
+        iframeEl.src = url;
+        iframeLabel.textContent = 'Đang mở: ' + url;
+        iframeWrapper.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-iframe-close').addEventListener('click', () => {
+        iframeEl.src = 'about:blank';
+        iframeWrapper.classList.add('hidden');
+      });
+
+      document.getElementById('btn-iframe-fullscreen').addEventListener('click', () => {
+        if (iframeEl.requestFullscreen) iframeEl.requestFullscreen();
+        else showToast('Trình duyệt không hỗ trợ phóng toàn màn hình khung này.');
+      });
+
+      // Lưu URL Apps Script
+      const SCRIPT_KEY = 'sigma_apps_script_url';
+      const scriptUrlInput = document.getElementById('apps-script-url');
+      try {
+        const saved = localStorage.getItem(SCRIPT_KEY);
+        if (saved) scriptUrlInput.value = saved;
+      } catch (e) {}
+
+      document.getElementById('btn-save-script-url').addEventListener('click', () => {
+        try { localStorage.setItem(SCRIPT_KEY, scriptUrlInput.value.trim()); } catch (e) {}
+        showToast('Đã lưu URL Google Apps Script!');
+      });
+
+      // Chấm điểm 5 câu mẫu
+      const quizForm = document.getElementById('sample-quiz-form');
+      const scoreBadge = document.getElementById('quiz-score-badge');
+      const scoreValue = document.getElementById('quiz-score-value');
+      const sheetStatus = document.getElementById('sheet-send-status');
+
+      const ANSWERS = {
+        q1: { ans: 'B', explain: 'Đáp án đúng: <strong>B</strong>. Theo quy tắc ba điểm: $\\overrightarrow{AB} + \\overrightarrow{BC} = \\overrightarrow{AC}$.' },
+        q2: { ans: 'A', explain: 'Đáp án đúng: <strong>A</strong>. Ta có $2\\overrightarrow{u} = (4; -6)$, suy ra $\\overrightarrow{w} = 2\\overrightarrow{u} - \\overrightarrow{v} = (4-1; -6-5) = (3; -11)$.' },
+        q3: {
+          sub: { q3a: 'T', q3b: 'F', q3c: 'T', q3d: 'F' },
+          explain: 'Giải thích: a) <strong>Đúng</strong> ($\\overrightarrow{AB}=\\overrightarrow{DC}$); b) <strong>Sai</strong> (phải bằng $\\overrightarrow{AC}$); c) <strong>Đúng</strong> (tâm $O$ là trung điểm $AC$ và $BD$); d) <strong>Sai</strong> (chỉ đúng với hình thoi/hình vuông).'
+        },
+        q4: { ans: 5, explain: 'Đáp án đúng: <strong>5</strong>. Tích vô hướng: $\\overrightarrow{a}\\cdot\\overrightarrow{b} = 3\\cdot(-1) + 4\\cdot 2 = -3 + 8 = 5$.' },
+        q5: { ans: 10, explain: 'Đáp án đúng: <strong>10</strong>. Độ dài vectơ: $|\\overrightarrow{u}| = \\sqrt{6^2 + (-8)^2} = \\sqrt{36 + 64} = 10$.' }
+      };
+
+      quizForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('stu-name').value.trim();
+        const cls = document.getElementById('stu-class').value.trim();
+        if (!name || !cls) {
+          showToast('Vui lòng nhập đầy đủ Họ tên và Lớp trước khi nộp bài!');
+          return;
+        }
+
+        let totalScore = 0;
+
+        // Xóa style cũ
+        quizForm.querySelectorAll('.quiz-opt, .tf-row').forEach(el => {
+          el.classList.remove('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-500');
+        });
+
+        // Chấm câu 1 & 2 (mỗi câu 2 điểm)
+        ['q1', 'q2'].forEach(qid => {
+          const card = quizForm.querySelector('[data-q="' + qid.slice(1) + '"]');
+          const selected = quizForm.querySelector('input[name="' + qid + '"]:checked');
+          card.querySelectorAll('.quiz-opt').forEach(lbl => {
+            const inp = lbl.querySelector('input');
+            if (inp.value === ANSWERS[qid].ans) {
+              lbl.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-500');
+            } else if (selected && inp === selected) {
+              lbl.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-500');
+            }
+          });
+          if (selected && selected.value === ANSWERS[qid].ans) totalScore += 2;
+          const exp = card.querySelector('.quiz-explain');
+          exp.innerHTML = ANSWERS[qid].explain;
+          exp.classList.remove('hidden');
+        });
+
+        // Chấm câu 3 Đúng/Sai (mỗi ý 0.5 điểm, tổng 2 điểm)
+        const card3 = quizForm.querySelector('[data-q="3"]');
+        Object.keys(ANSWERS.q3.sub).forEach(subKey => {
+          const row = card3.querySelector('[data-key="' + subKey + '"]');
+          const sel = quizForm.querySelector('input[name="' + subKey + '"]:checked');
+          if (sel && sel.value === ANSWERS.q3.sub[subKey]) {
+            totalScore += 0.5;
+            row.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-500');
+          } else {
+            row.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-500');
+          }
+        });
+        const exp3 = card3.querySelector('.quiz-explain');
+        exp3.innerHTML = ANSWERS.q3.explain;
+        exp3.classList.remove('hidden');
+
+        // Chấm câu 4 & 5 Trả lời ngắn (mỗi câu 2 điểm)
+        ['q4', 'q5'].forEach(qid => {
+          const card = quizForm.querySelector('[data-q="' + qid.slice(1) + '"]');
+          const inp = document.getElementById(qid + '-input');
+          const val = parseFloat(inp.value.replace(',', '.').trim());
+          const ok = !isNaN(val) && Math.abs(val - ANSWERS[qid].ans) < 1e-4;
+          inp.classList.remove('border-emerald-500', 'border-rose-500');
+          inp.classList.add(ok ? 'border-emerald-500' : 'border-rose-500');
+          if (ok) totalScore += 2;
+          const exp = card.querySelector('.quiz-explain');
+          exp.innerHTML = ANSWERS[qid].explain;
+          exp.classList.remove('hidden');
+        });
+
+        scoreValue.textContent = totalScore + ' / 10 điểm';
+        scoreBadge.classList.remove('hidden');
+        if (window.MathJax && MathJax.typesetPromise) {
+          MathJax.typesetPromise([quizForm]).catch(() => {});
+        }
+        showToast('Đã chấm xong! Điểm của bạn: ' + totalScore + '/10');
+
+        // Gửi điểm về Google Sheets nếu giáo viên đã cấu hình URL
+        const endpoint = scriptUrlInput.value.trim();
+        if (endpoint) {
+          sheetStatus.textContent = 'Đang gửi điểm về Google Sheets...';
+          try {
+            await fetch(endpoint, {
+              method: 'POST',
+              mode: 'no-cors',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name,
+                className: cls,
+                score: totalScore,
+                maxScore: 10,
+                quizTitle: 'Toán 10 KNTT - Chương Vectơ (Mẫu)',
+                submittedAt: new Date().toISOString()
+              })
+            });
+            sheetStatus.textContent = '✅ Đã gửi yêu cầu lưu điểm về Google Sheets.';
+          } catch (err) {
+            sheetStatus.textContent = '⚠️ Không gửi được về Google Sheets (kiểm tra lại URL /exec).';
+          }
+        }
+      });
+
+      document.getElementById('btn-reset-quiz').addEventListener('click', () => {
+        quizForm.reset();
+        scoreBadge.classList.add('hidden');
+        sheetStatus.textContent = '';
+        quizForm.querySelectorAll('.quiz-explain').forEach(el => el.classList.add('hidden'));
+        quizForm.querySelectorAll('.quiz-opt, .tf-row').forEach(el => {
+          el.classList.remove('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-500', 'bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-500');
+        });
+        ['q4-input', 'q5-input'].forEach(id => {
+          document.getElementById(id).classList.remove('border-emerald-500', 'border-rose-500');
+        });
+        showToast('Đã làm mới bài làm!');
+      });
+
+      // === 5. Tab 3: Mô phỏng Cực trị (Canvas 2D) ===
+      const canvas = document.getElementById('cubic-canvas');
+      const ctx = canvas.getContext('2d');
+      const rA = document.getElementById('range-a');
+      const rB = document.getElementById('range-b');
+      const rC = document.getElementById('range-c');
+      const rD = document.getElementById('range-d');
+
+      function fmtNum(v) {
+        const n = Number(v);
+        return Math.abs(n) < 1e-6 ? '0' : n.toFixed(1).replace(/\.0$/, '');
+      }
+
+      function drawCubicGraph() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(260, Math.floor(rect.height));
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const isDark = htmlEl.classList.contains('dark');
+        const bg = isDark ? '#020617' : '#f8fafc';
+        const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+        const axisColor = isDark ? '#64748b' : '#334155';
+        const textColor = isDark ? '#94a3b8' : '#475569';
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const a = parseFloat(rA.value);
+        const b = parseFloat(rB.value);
+        const c = parseFloat(rC.value);
+        const d = parseFloat(rD.value);
+
+        document.getElementById('val-a').textContent = a.toFixed(1);
+        document.getElementById('val-b').textContent = b.toFixed(1);
+        document.getElementById('val-c').textContent = c.toFixed(1);
+        document.getElementById('val-d').textContent = d.toFixed(1);
+
+        // Hệ tọa độ Oxy
+        const xMin = -6, xMax = 6, yMin = -6, yMax = 6;
+        const toPxX = x => ((x - xMin) / (xMax - xMin)) * w;
+        const toPxY = y => h - ((y - yMin) / (yMax - yMin)) * h;
+
+        // Lưới
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+          ctx.beginPath(); ctx.moveTo(toPxX(x), 0); ctx.lineTo(toPxX(x), h); ctx.stroke();
+        }
+        for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
+          ctx.beginPath(); ctx.moveTo(0, toPxY(y)); ctx.lineTo(w, toPxY(y)); ctx.stroke();
+        }
+
+        // Trục Ox, Oy
+        ctx.strokeStyle = axisColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, toPxY(0)); ctx.lineTo(w, toPxY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toPxX(0), 0); ctx.lineTo(toPxX(0), h); ctx.stroke();
+
+        // Nhãn số trên trục
+        ctx.fillStyle = textColor;
+        ctx.font = '11px Inter, sans-serif';
+        for (let x = -5; x <= 5; x++) {
+          if (x !== 0) ctx.fillText(String(x), toPxX(x) - 3, toPxY(0) + 14);
+        }
+        for (let y = -5; y <= 5; y++) {
+          if (y !== 0) ctx.fillText(String(y), toPxX(0) + 6, toPxY(y) + 4);
+        }
+        ctx.fillText('O', toPxX(0) + 5, toPxY(0) + 13);
+
+        // Vẽ hàm f(x) = ax^3 + bx^2 + cx + d
+        const f = x => a * x * x * x + b * x * x + c * x + d;
+        ctx.strokeStyle = isDark ? '#818cf8' : '#4f46e5';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        const steps = 360;
+        for (let i = 0; i <= steps; i++) {
+          const x = xMin + (i / steps) * (xMax - xMin);
+          const y = f(x);
+          const px = toPxX(x), py = toPxY(y);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Cập nhật công thức & phân tích đạo hàm y' = 3ax^2 + 2bx + c
+        document.getElementById('sim-formula-text').textContent =
+          'y = ' + fmtNum(a) + 'x³ + (' + fmtNum(b) + ')x² + (' + fmtNum(c) + ')x + (' + fmtNum(d) + ')';
+        document.getElementById('sim-deriv').textContent =
+          "y' = " + fmtNum(3 * a) + 'x² + (' + fmtNum(2 * b) + ')x + (' + fmtNum(c) + ')';
+
+        const deltaPrime = b * b - 3 * a * c;
+        document.getElementById('sim-delta').textContent = deltaPrime.toFixed(2);
+
+        const countEl = document.getElementById('sim-count');
+        const listEl = document.getElementById('sim-extrema-list');
+
+        if (Math.abs(a) < 1e-4) {
+          countEl.textContent = 'Không phải hàm bậc 3 (a = 0)';
+          countEl.className = 'text-amber-600 dark:text-amber-400';
+          listEl.innerHTML = '<div class="text-slate-500">Hãy kéo hệ số a khác 0 để khảo sát hàm bậc 3.</div>';
+          return;
+        }
+
+        if (deltaPrime > 1e-4) {
+          const sqrtD = Math.sqrt(deltaPrime);
+          const x1 = (-b - sqrtD) / (3 * a);
+          const x2 = (-b + sqrtD) / (3 * a);
+          const pts = [x1, x2].sort((u, v) => u - v).map(x => {
+            const y = f(x);
+            const f2 = 6 * a * x + 2 * b;
+            return { x, y, type: f2 < 0 ? 'Cực đại' : 'Cực tiểu', color: f2 < 0 ? '#10b981' : '#f43f5e' };
+          });
+
+          countEl.textContent = '2 điểm cực trị';
+          countEl.className = 'text-emerald-600 dark:text-emerald-400';
+
+          listEl.innerHTML = pts.map(p =>
+            '<div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2">' +
+              '<span class="inline-flex items-center gap-2 font-bold">' +
+                '<span class="w-2.5 h-2.5 rounded-full" style="background:' + p.color + '"></span>' +
+                p.type +
+              '</span>' +
+              '<span class="tabular-nums font-semibold">(' + p.x.toFixed(2) + ' ; ' + p.y.toFixed(2) + ')</span>' +
+            '</div>'
+          ).join('');
+
+          pts.forEach(p => {
+            const px = toPxX(p.x), py = toPxY(p.y);
+            if (py >= -20 && py <= h + 20) {
+              ctx.fillStyle = p.color;
+              ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+              ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+              ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+              ctx.font = 'bold 11px Inter, sans-serif';
+              ctx.fillText(p.type + ' (' + p.x.toFixed(1) + '; ' + p.y.toFixed(1) + ')', px + 9, py - 8);
+            }
+          });
+        } else {
+          countEl.textContent = '0 điểm cực trị';
+          countEl.className = 'text-rose-600 dark:text-rose-400';
+          listEl.innerHTML = '<div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">Vì Δ\' ≤ 0 nên hàm số luôn đơn điệu trên ℝ và không có cực trị.</div>';
+        }
+      }
+
+      [rA, rB, rC, rD].forEach(el => el.addEventListener('input', drawCubicGraph));
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'two') { rA.value = 1; rB.value = 0; rC.value = -3; rD.value = 0; }
+          else if (p === 'none') { rA.value = 1; rB.value = 0; rC.value = 1; rD.value = 0; }
+          else { rA.value = -0.5; rB.value = 1.5; rC.value = 2; rD.value = -1; }
+          drawCubicGraph();
+        });
+      });
+
+      window.addEventListener('resize', drawCubicGraph);
+      drawCubicGraph();
+    })();
+  </script>
+</body>
+</html>
